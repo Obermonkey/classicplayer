@@ -5,7 +5,7 @@ options:
     iOS: "26.0"
 settings:
   base:
-    MARKETING_VERSION: "0.5.3"
+    MARKETING_VERSION: "0.6.0"
     CURRENT_PROJECT_VERSION: "1"
     SWIFT_VERSION: "5.0"
 targets:
@@ -37,6 +37,9 @@ targets:
         # App-Ordner in der Dateien-App und in der PC-Dateifreigabe sichtbar (ADR-0006)
         UIFileSharingEnabled: true
         LSSupportsOpeningDocumentsInPlace: true
+        # Sprachmemos (T13) und Wecker über AlarmKit (T07)
+        NSMicrophoneUsageDescription: MyPod nimmt Sprachmemos über das Mikrofon auf.
+        NSAlarmKitUsageDescription: MyPod stellt den Wecker als Systemwecker, damit er auch bei geschlossener App klingelt.
     settings:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: local.classicplayer.app

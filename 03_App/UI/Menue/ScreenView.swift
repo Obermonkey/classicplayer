@@ -56,6 +56,16 @@ struct ScreenView: View {
             CoverFlowView(model: model, theme: theme)
         case .screen(.search):
             SearchView(model: model, theme: theme)
+        case .screen(.clock(let zone)):
+            ClockView(zone: zone)
+        case .screen(.stopwatch):
+            StopwatchView(stopwatch: model.stopwatch)
+        case .screen(.alarmTime):
+            AlarmTimeView(alarm: model.alarm, editingMinutes: model.alarmEditingMinutes)
+        case .screen(.voiceRecorder):
+            VoiceRecorderView(recorder: model.recorder)
+        case .screen(.note(let name)):
+            NoteView(name: name, offset: model.noteOffset) { model.noteMaxOffset = $0 }
         case .message(let text):
             message(text)
         }

@@ -47,6 +47,14 @@ final class AppModel {
     var coverColorsOn = UserDefaults.standard.bool(forKey: "coverColors")
     var accentColor: Color?
 
+    let worldClocks = WorldClockStore()
+    let stopwatch = Stopwatch()
+    let alarm = AlarmController()
+    let recorder = VoiceMemoRecorder()
+    var alarmEditingMinutes = false
+    var noteOffset: CGFloat = 0
+    var noteMaxOffset: CGFloat = 0
+
     static let crossfadeOptions: [Double] = [0, 2, 4, 6, 8, 12]
 
     @ObservationIgnored private var remote: RemoteControls?
@@ -60,6 +68,8 @@ final class AppModel {
 
     init() {
         let defaults = UserDefaults.standard
+        // Folder for notes shows up on the PC right away (file sharing).
+        NotesStore.ensureFolder()
         if let raw = defaults.string(forKey: "repeatMode"),
            let mode = PlaybackEngine.RepeatMode(rawValue: raw) {
             engine.repeatMode = mode
@@ -195,14 +205,105 @@ final class AppModel {
 
     func extrasMenu() -> [MenuItem] {
         [
-            .placeholder("Uhr"),
-            .placeholder("Weltuhr"),
-            .placeholder("Wecker"),
-            .placeholder("Stoppuhr"),
+            .submenu("Wecker") { [unowned self] in self.alarmMenu() },
+            .submenu("Uhren") { [unowned self] in self.clocksMenu() },
+            .screen("Stoppuhr", .stopwatch),
+            .submenu("Sprachmemos") { [unowned self] in self.voiceMemoMenu() },
+            .submenu("Notizen") { [unowned self] in self.notesMenu() },
             .placeholder("Kamera"),
-            .placeholder("Sprachmemos"),
-            .placeholder("Notizen"),
         ]
+    }
+
+    // MARK: Extras
+
+    func clocksMenu() -> [MenuItem] {
+        let now = Date()
+        let clocks = worldClocks.zones.map { zone in
+            var item = MenuItem.screen("\(CityCatalog.name(for: zone))  \(WorldClockStore.timeString(now, zone: zone))",
+                                       .clock(zone))
+            if zone != TimeZone.current.identifier {
+                item.onHold = { [unowned self] in
+                    self.worldClocks.remove(zone)
+                    self.navigator.replaceCurrentItems(self.clocksMenu())
+                    self.showToast("Uhr entfernt")
+                }
+            }
+            return item
+        }
+        let add = MenuItem.submenu("Uhr hinzufügen") { [unowned self] in
+            CityCatalog.regions.map { region in
+                MenuItem.submenu(region.name) { [unowned self] in
+                    region.cities.map { city in
+                        MenuItem.action(city.name) { [unowned self] in
+                            self.worldClocks.add(city.zone)
+                            self.navigator.back()
+                            self.navigator.back()
+                            self.navigator.replaceCurrentItems(self.clocksMenu())
+                            self.showToast("\(city.name) hinzugefügt")
+                        }
+                    }
+                }
+            }
+        }
+        return clocks + [add]
+    }
+
+    func alarmMenu() -> [MenuItem] {
+        [
+            .action("Wecker: \(alarm.isOn ? "Ein" : "Aus")") { [unowned self] in
+                Task {
+                    await self.alarm.toggle()
+                    self.reportAlarm()
+                    self.navigator.replaceCurrentItems(self.alarmMenu())
+                }
+            },
+            .screen("Zeit: \(alarm.timeLabel)", .alarmTime),
+            .action("Wiederholen: \(alarm.repeatMode.label)") { [unowned self] in
+                Task {
+                    await self.alarm.cycleRepeat()
+                    self.reportAlarm()
+                    self.navigator.replaceCurrentItems(self.alarmMenu())
+                }
+            },
+            .submenu("Schlaf-Timer: \(alarm.sleepLabel)") { [unowned self] in self.sleepMenu() },
+        ]
+    }
+
+    func sleepMenu() -> [MenuItem] {
+        AlarmController.sleepOptions.map { minutes in
+            MenuItem.action(minutes == 0 ? "Aus" : "\(minutes) Minuten") { [unowned self] in
+                self.alarm.setSleepTimer(minutes: minutes) { [unowned self] in
+                    self.engine.pause()
+                }
+                self.navigator.back()
+                self.navigator.replaceCurrentItems(self.alarmMenu())
+                self.showToast(minutes == 0 ? "Schlaf-Timer aus" : "Musik stoppt in \(minutes) Min.")
+            }
+        }
+    }
+
+    private func reportAlarm() {
+        if let message = alarm.errorMessage {
+            alarm.errorMessage = nil
+            showToast(message)
+        } else if alarm.isOn {
+            showToast("Wecker \(alarm.timeLabel) gestellt")
+        }
+    }
+
+    func voiceMemoMenu() -> [MenuItem] {
+        let record = MenuItem.screen("Aufnahme starten", .voiceRecorder)
+        let memos = VoiceMemoRecorder.memos()
+        let items = memos.enumerated().map { position, memo in
+            MenuItem.action(memo.title) { [unowned self] in self.play(memos, at: position) }
+        }
+        return [record] + items
+    }
+
+    func notesMenu() -> [MenuItem] {
+        NotesStore.files().map { url in
+            MenuItem.screen(url.deletingPathExtension().lastPathComponent, .note(url.lastPathComponent))
+        }
     }
 
     func settingsMenu() -> [MenuItem] {
@@ -369,10 +470,83 @@ final class AppModel {
             handleCoverFlow(event)
         case .search?:
             handleSearch(event)
+        case .stopwatch?:
+            handleStopwatch(event)
+        case .alarmTime?:
+            handleAlarmTime(event)
+        case .voiceRecorder?:
+            handleRecorder(event)
+        case .note?:
+            handleNote(event)
         case .importMusic? where event == .press(.center):
             showImporter = true
         default:
             handleList(event)
+        }
+    }
+
+    private func handleStopwatch(_ event: WheelEvent) {
+        switch event {
+        case .press(.playPause): stopwatch.toggle()
+        case .press(.center): stopwatch.lapOrReset()
+        case .press(.menu): navigator.back()
+        default: break
+        }
+    }
+
+    private func handleAlarmTime(_ event: WheelEvent) {
+        switch event {
+        case .rotate(let steps):
+            if alarmEditingMinutes {
+                alarm.minute = ((alarm.minute + steps) % 60 + 60) % 60
+            } else {
+                alarm.hour = ((alarm.hour + steps) % 24 + 24) % 24
+            }
+        case .press(.center):
+            alarmEditingMinutes.toggle()
+        case .press(.menu):
+            alarmEditingMinutes = false
+            navigator.back()
+            navigator.replaceCurrentItems(alarmMenu())
+            Task {
+                await self.alarm.apply()
+                self.reportAlarm()
+                self.navigator.replaceCurrentItems(self.alarmMenu())
+            }
+        default:
+            handleTransport(event)
+        }
+    }
+
+    private func handleRecorder(_ event: WheelEvent) {
+        switch event {
+        case .press(.playPause), .press(.center):
+            if recorder.state == .idle { engine.pause() }
+            Task {
+                await self.recorder.toggle()
+                if let message = self.recorder.errorMessage {
+                    self.recorder.errorMessage = nil
+                    self.showToast(message)
+                }
+            }
+        case .press(.menu):
+            let saved = recorder.stopAndSave()
+            navigator.back()
+            navigator.replaceCurrentItems(voiceMemoMenu())
+            if saved { showToast("Sprachmemo gesichert") }
+        default: break
+        }
+    }
+
+    private func handleNote(_ event: WheelEvent) {
+        switch event {
+        case .rotate(let steps):
+            noteOffset = min(max(noteOffset + CGFloat(steps) * 18, 0), noteMaxOffset)
+        case .press(.menu):
+            noteOffset = 0
+            navigator.back()
+        default:
+            handleTransport(event)
         }
     }
 
@@ -387,7 +561,7 @@ final class AppModel {
             jumpLetter = nil
             navigator.back()
         case .hold(.center):
-            if let track = navigator.selectedItem?.track { addToOnTheGo(track) }
+            if let track = navigator.selectedItem?.track { addToOnTheGo(track) } else { navigator.selectedItem?.onHold?() }
         default:
             handleTransport(event)
         }

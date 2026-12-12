@@ -1,12 +1,17 @@
 import Foundation
 
 /// Full-screen views that are not plain lists.
-enum ScreenKind {
+enum ScreenKind: Equatable {
     case nowPlaying
     case importMusic
     case about
     case coverFlow
     case search
+    case clock(String)
+    case stopwatch
+    case alarmTime
+    case voiceRecorder
+    case note(String)
 }
 
 /// One row in a menu. Submenus are built lazily, so lists always show the current library.
@@ -25,6 +30,8 @@ struct MenuItem: Identifiable {
     var icon: String? = nil
     /// The track behind a song row, used for "add to On-The-Go".
     var track: Track? = nil
+    /// Optional action when the center button is held on this row (e.g. remove a clock).
+    var onHold: (() -> Void)? = nil
 
     /// Rows that lead somewhere show an arrow, like the original.
     var showsArrow: Bool {

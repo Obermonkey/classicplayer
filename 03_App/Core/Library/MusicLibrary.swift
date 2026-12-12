@@ -105,6 +105,8 @@ final class MusicLibrary {
             at: root, includingPropertiesForKeys: keys, options: [.skipsHiddenFiles]) else { return [] }
         var files: [FileInfo] = []
         for case let url as URL in enumerator {
+            // Voice memos live in their own folder and do not belong to the music library.
+            if url.pathComponents.contains("Sprachmemos") { continue }
             guard MusicStorage.audioExtensions.contains(url.pathExtension.lowercased()),
                   let values = try? url.resourceValues(forKeys: Set(keys)),
                   values.isRegularFile == true else { continue }

@@ -1,4 +1,5 @@
 import SwiftUI
+import QuartzCore
 import UIKit
 
 /// "Jetzt läuft", laid out like the reference photos: cover with reflection on the left,
@@ -16,11 +17,7 @@ struct NowPlayingView: View {
                 let cover = min(geo.size.height * 0.56, geo.size.width * 0.42)
                 VStack(spacing: 0) {
                     HStack(alignment: .top, spacing: 12) {
-                        // Slightly turned about the vertical axis (right edge further back),
-                        // cover and reflection together, for a three-dimensional look.
                         coverWithReflection(size: cover)
-                            .rotation3DEffect(.degrees(Self.coverTilt), axis: (x: 0, y: 1, z: 0),
-                                              anchor: .leading, perspective: 0.5)
                         info(track)
                             .padding(.top, cover * 0.12)
                     }
@@ -48,20 +45,67 @@ struct NowPlayingView: View {
 
     // MARK: Cover
 
-    private func coverWithReflection(size: CGFloat) -> some View {
-        VStack(spacing: 1) {
+    /// Cover standing on a horizontal mirror, turned slightly about its left edge.
+    /// Both cover and reflection are projected with the same perspective, so the
+    /// reflection follows the slanted bottom edge and converges like a floor.
+    private func coverWithReflection(size s: CGFloat) -> some View {
+        let p = Self.perspective(size: s)
+        return ZStack(alignment: .topLeading) {
             coverImage
-                .frame(width: size, height: size)
+                .frame(width: s, height: s)
                 .clipped()
+                // Very slight fade towards the bottom edge.
+                .overlay(LinearGradient(stops: [.init(color: .clear, location: 0.7),
+                                                 .init(color: .white.opacity(0.22), location: 1)],
+                                        startPoint: .top, endPoint: .bottom))
+                .projectionEffect(Self.quad(size: s, p.cover))
             coverImage
-                .frame(width: size, height: size)
+                .frame(width: s, height: s)
                 .clipped()
                 .scaleEffect(x: 1, y: -1)
-                .opacity(0.35)
-                .mask(LinearGradient(colors: [.white, .clear], startPoint: .top, endPoint: .bottom))
-                .frame(height: size * 0.28, alignment: .top)
-                .clipped()
+                .opacity(0.4)
+                .mask(LinearGradient(stops: [.init(color: .white, location: 0),
+                                             .init(color: .clear, location: 0.36)],
+                                     startPoint: .top, endPoint: .bottom))
+                .projectionEffect(Self.quad(size: s, p.reflection))
         }
+        .frame(width: s, height: s * 1.36, alignment: .topLeading)
+    }
+
+    /// Corner points (top-left, top-right, bottom-right, bottom-left) of the cover and of its
+    /// mirror image on the floor, for a square of side `s` turned by `coverTilt` about its left edge.
+    static func perspective(size s: CGFloat) -> (cover: [CGPoint], reflection: [CGPoint]) {
+        let angle = coverTilt * .pi / 180
+        let viewerDistance = 2.2 * s          // smaller = stronger perspective
+        let horizon = 0.3 * s                 // eye level, measured from the cover's top
+        let depth = s * sin(angle)
+        let scale = viewerDistance / (viewerDistance + depth)
+        let right = s * cos(angle) * scale
+        func farY(_ y: CGFloat) -> CGFloat { horizon + (y - horizon) * scale }
+        let cover = [CGPoint(x: 0, y: 0), CGPoint(x: right, y: farY(0)),
+                     CGPoint(x: right, y: farY(s)), CGPoint(x: 0, y: s)]
+        // Mirror image of the cover: spans s ... 2s below the floor line.
+        let reflection = [CGPoint(x: 0, y: s), CGPoint(x: right, y: farY(s)),
+                          CGPoint(x: right, y: farY(2 * s)), CGPoint(x: 0, y: 2 * s)]
+        return (cover, reflection)
+    }
+
+    /// Projection that maps a `size`×`size` view onto the quadrilateral `q` (perspective homography).
+    static func quad(size: CGFloat, _ q: [CGPoint]) -> ProjectionTransform {
+        let (x0, y0, x1, y1) = (q[0].x, q[0].y, q[1].x, q[1].y)
+        let (x2, y2, x3, y3) = (q[2].x, q[2].y, q[3].x, q[3].y)
+        let dx1 = x1 - x2, dx2 = x3 - x2, dx3 = x0 - x1 + x2 - x3
+        let dy1 = y1 - y2, dy2 = y3 - y2, dy3 = y0 - y1 + y2 - y3
+        let den = dx1 * dy2 - dx2 * dy1
+        let g = den == 0 ? 0 : (dx3 * dy2 - dx2 * dy3) / den
+        let h = den == 0 ? 0 : (dx1 * dy3 - dx3 * dy1) / den
+        let a = x1 - x0 + g * x1, b = x3 - x0 + h * x3, c = x0
+        let d = y1 - y0 + g * y1, e = y3 - y0 + h * y3, f = y0
+        var t = CATransform3DIdentity
+        t.m11 = a / size; t.m12 = d / size; t.m14 = g / size
+        t.m21 = b / size; t.m22 = e / size; t.m24 = h / size
+        t.m41 = c;        t.m42 = f;        t.m44 = 1
+        return ProjectionTransform(t)
     }
 
     @ViewBuilder

@@ -1,2 +1,2 @@
 # Features/Uhr
-Uhr, Stoppuhr, Wecker über AlarmKit. → T07
+Uhren mit Weltuhr (`WorldClocks.swift`, `ClockView.swift`), Stoppuhr (`Stopwatch.swift`), Wecker über AlarmKit und Schlaf-Timer (`AlarmController.swift`). → T07
