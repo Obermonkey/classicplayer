@@ -6,10 +6,10 @@ Jeder Push nach GitHub erzeugt automatisch eine `.ipa`. Sie wird auf dem iPhone 
 
 ## Schritte
 ### Bauen
-1. [ ] Nutzer: GitHub-Account anlegen bzw. vorhandenen nennen (F1)
+1. [x] Nutzer: GitHub-Account anlegen bzw. vorhandenen nennen (F1) → github.com/Obermonkey/classicplayer, öffentlich
 2. [x] Nutzer: Git für Windows installieren (vorhanden)
-3. [ ] Repository anlegen, Ordner `C:\Claude_IPod_Classic` pushen
-4. [ ] Claude: `.github/workflows/build-ipa.yml` fertigstellen (XcodeGen → xcodebuild → `.ipa` packen)
+3. [x] Repository anlegen, Ordner `C:\Claude_IPod_Classic` pushen
+4. [x] Claude: `.github/workflows/build-ipa.yml` fertigstellen (XcodeGen → xcodebuild → `.ipa` packen) — erster Build am 12.12.2026 erfolgreich
 
 ### Einmalige Einrichtung am PC
 5. [ ] Nutzer: SideStore (Nightly, wegen iOS 26) per Kabel installieren (Anleitung: Claude)
@@ -31,3 +31,7 @@ Eine leere Test-App aus der Cloud läuft auf dem iPhone und wird über mindesten
 
 ## Rückfall
 Klappt die Automation unter iOS 26 nicht: bezahlter Developer-Account (siehe ADR-0005, Folgen).
+
+## Log
+- 12.12.2026, 10:43: Erster Cloud-Build erfolgreich (Run 48959120695, ca. 1 Minute).
+- 12.12.2026: Erste Test-App per **Sideloadly** (Kabel, neue Apple-ID nur für dieses Gerät) installiert, läuft. Signatur läuft ca. am **19.12.2026** ab → bis dahin SideStore einrichten (Schritte 5–14).

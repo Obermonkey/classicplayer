@@ -20,3 +20,6 @@ Das iPhone ist leer, verbunden und wird von der Apple-Geräte-App erkannt. iOS s
 ## Ergebnis
 - Modellname: …
 - iOS-Build: …
+
+## Log
+- 12.12.2026: iPhone zurückgesetzt und neu eingerichtet, eigene neue Apple-ID nur für dieses Gerät. Entwicklermodus an, erste Test-App läuft. Offen: Modellname/iOS-Build eintragen, automatische Updates aus prüfen.

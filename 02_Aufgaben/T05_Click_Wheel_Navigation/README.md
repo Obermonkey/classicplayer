@@ -1,5 +1,5 @@
 # T05: Click-Wheel-Navigation
-**Wer:** Claude · **Status:** offen
+**Wer:** Claude · **Status:** in Arbeit
 
 ## Ziel
 Untere Bildschirmhälfte = Click Wheel, obere = Display. Die Bedienung erfolgt vollständig über das Rad.
@@ -21,3 +21,6 @@ Untere Bildschirmhälfte = Click Wheel, obere = Display. Die Bedienung erfolgt v
 
 ## Fertig wenn
 Alle Menüs und Wiedergabe lassen sich ohne Tippen ins Display bedienen.
+
+## Log
+- 12.12.2026: Erste Fassung: `Core/MenuNavigator.swift` (Menü-Stapel, Auswahl), `UI/ClickWheel/WheelGeometry.swift` (Winkel, 15° pro Schritt, Tastenzonen), `UI/ClickWheel/ClickWheelView.swift` (Drehen, Tippen, Haptik), `UI/Menue/ScreenView.swift` (Display mit Kopfzeile, Akku, Markierung), `UI/PlayerView.swift`, Farbschemata Graphit und Silber (`UI/PlayerTheme.swift`). Statusleiste und Home-Balken ausgeblendet. Offen: Halten = Spulen, Lautstärke in „Jetzt läuft“ (beides mit T04), Feinabstimmung am Gerät.

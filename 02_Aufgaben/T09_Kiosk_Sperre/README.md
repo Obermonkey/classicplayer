@@ -15,3 +15,6 @@ Erst nach Klärung der Signatur-Laufzeit (ADR-0003).
 
 ## Fertig wenn
 Man kommt ohne Code nicht aus der App heraus.
+
+## Hinweis
+Geführter Zugriff sorgt auch dafür, dass man nach dem Entsperren direkt im Player landet (Wunsch des Nutzers, siehe T12).

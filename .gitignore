@@ -8,3 +8,5 @@ Payload/
 # Windows
 Thumbs.db
 desktop.ini
+# Eingang: Testmusik und Downloads, niemals ins öffentliche Repo
+00_Eingang/
