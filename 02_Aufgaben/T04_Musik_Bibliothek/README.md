@@ -20,7 +20,8 @@ Formate: MP3, AAC/M4A, ALAC, WAV, AIFF, FLAC.
 5. [x] Hintergrundwiedergabe, Sperrbildschirm-Steuerung (Vor/Zurück/Pause), Kopfhörer ab = Pause
 6. [x] Einstellungen: Zufall, Wiederholen
 7. [x] Cover Flow, Suchen, On-The-Go, Bewertung, Schnellsprung mit Buchstaben
-8. [ ] Später: Überblenden, Lautstärkeausgleich, EQ, Akzentfarbe aus Cover
+8. [x] Überblenden, Lautstärkeausgleich, EQ, Akzentfarbe aus Cover (0.4.0)
+9. [x] Testmusik aufbereitet: Namen, Tags, Genres, Cover → `musik_aufbereitung.md`
 
 ## Fertig wenn
 Der Testordner aus `00_Eingang/` und eine FLAC-Datei spielen lückenlos, auch bei gesperrtem Bildschirm, und lassen sich vom Sperrbildschirm aus weiterschalten.

@@ -13,3 +13,4 @@ Swift/SwiftUI, iOS 26+, Projekt wird aus `project.yml` per XcodeGen erzeugt (ADR
 | `Features/Einstellungen/` | Einstellungen, Bluetooth-Ausgabe, Info | T08 |
 | `Ressourcen/` | eigene Icons, Farben, Sounds (keine Apple-Assets) | – |
 | `Tests/` | Unit-Tests (z. B. Winkelberechnung des Rads) | – |
+| `Tools/MusikAufbereiten/` | Windows-Skripte zum Aufräumen von MP3s (Tags, Namen, Genres), nicht Teil der App | T04 |
