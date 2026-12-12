@@ -34,3 +34,9 @@ Alle Menüs und Wiedergabe lassen sich ohne Tippen ins Display bedienen.
   - Jetzt läuft: Cover mit Spiegelung links, Titel/Interpret/Album/Sterne/„N von M“ rechts, glänzende Leiste mit Zeiten links und rechts
   - Spulen durch Halten: erst 2 s pro Schritt, nach 2 s 5 s, nach 5 s 10 s (wie das Original beschleunigend; kurze Klangschnipsel beim Spulen sind gewollt wie beim Original)
 - Rückmeldung Nutzer zu 0.4.0: alle Funktionen in Ordnung, Rad-Optik „super“.
+- Rückmeldung zu 0.5.0: Richtung sehr gut, Spulen super, Schrift gut lesbar, Spiegelung gelungen. Wünsche: Cover-Vorschau höchstens halbe Breite, leere Sterne ohne Bewertung, Display etwas größer bei gleicher Rad-Position.
+- 12.12.2026, 13:04: Version 0.5.2 (grün, **am Gerät zu testen**):
+  - Cover-Vorschau im Hauptmenü auf 45 % der Breite begrenzt
+  - Sterne immer sichtbar, ohne Bewertung als leere Sterne
+  - Display seitlich 16 statt 26 pt Rand (größer), Rad an derselben Position wie in 0.5.0
+  - Neue Einstellungen: **Rad-Tempo** (Normal 15° / Schnell 11,25° / Langsam 20° pro Schritt), **Haptik** (Normal / Stark / Aus), **Klickton** (Aus / Leise / Laut; eigener, im Code erzeugter Ton, `UI/ClickWheel/ClickSound.swift`)
