@@ -8,7 +8,7 @@ struct AboutView: View {
     var body: some View {
         let library = model.library
         VStack(alignment: .leading, spacing: 6) {
-            Text("ClassicPlayer")
+            Text("MyPod")
                 .playerFont(19, .bold)
             info("Titel", "\(library.tracks.count)")
             info("Alben", "\(library.albums(by: nil).count)")

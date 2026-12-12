@@ -9,7 +9,7 @@ struct ImportView: View {
         VStack(alignment: .leading, spacing: 10) {
             Text("Mitteltaste drücken, dann Ordner oder Titel auswählen, z. B. vom USB-Stick.")
                 .playerFont(15, .bold)
-            Text("Oder in der Dateien-App nach „Auf meinem iPhone › ClassicPlayer“ kopieren.")
+            Text("Oder in der Dateien-App nach „Auf meinem iPhone › MyPod“ kopieren.")
                 .playerFont(14, .regular)
                 .foregroundStyle(theme.screenText.opacity(0.7))
             Spacer(minLength: 0)

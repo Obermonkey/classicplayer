@@ -19,7 +19,7 @@ final class AppModel {
     let library = MusicLibrary()
     let engine = PlaybackEngine()
     let volume = SystemVolume()
-    let navigator = MenuNavigator(rootTitle: "ClassicPlayer", items: [])
+    let navigator = MenuNavigator(rootTitle: "MyPod", items: [])
 
     var nowPlayingMode: NowPlayingMode = .volume
     var scrubPosition: Double = 0
