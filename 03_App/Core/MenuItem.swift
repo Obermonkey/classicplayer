@@ -1,23 +1,44 @@
 import Foundation
 
-/// A node in the menu tree. Items with children open a submenu,
-/// items without children show a placeholder until the feature exists.
-struct MenuItem: Identifiable, Hashable {
+/// Full-screen views that are not plain lists.
+enum ScreenKind {
+    case nowPlaying
+    case importMusic
+    case about
+}
+
+/// One row in a menu. Submenus are built lazily, so lists always show the current library.
+struct MenuItem: Identifiable {
+    enum Kind {
+        case submenu(() -> [MenuItem])
+        case action(() -> Void)
+        case screen(ScreenKind)
+        case placeholder
+    }
+
     let id = UUID()
     let title: String
-    var children: [MenuItem] = []
+    let kind: Kind
 
-    static let mainMenu: [MenuItem] = [
-        MenuItem(title: "Musik"),
-        MenuItem(title: "Fotos"),
-        MenuItem(title: "Videos"),
-        MenuItem(title: "Kamera"),
-        MenuItem(title: "Extras", children: [
-            MenuItem(title: "Uhr"),
-            MenuItem(title: "Wecker"),
-            MenuItem(title: "Stoppuhr"),
-        ]),
-        MenuItem(title: "Einstellungen"),
-        MenuItem(title: "Jetzt läuft"),
-    ]
+    /// Rows that lead somewhere show an arrow, like the original.
+    var showsArrow: Bool {
+        if case .action = kind { return false }
+        return true
+    }
+
+    static func submenu(_ title: String, _ make: @escaping () -> [MenuItem]) -> MenuItem {
+        MenuItem(title: title, kind: .submenu(make))
+    }
+
+    static func action(_ title: String, _ run: @escaping () -> Void) -> MenuItem {
+        MenuItem(title: title, kind: .action(run))
+    }
+
+    static func screen(_ title: String, _ screen: ScreenKind) -> MenuItem {
+        MenuItem(title: title, kind: .screen(screen))
+    }
+
+    static func placeholder(_ title: String) -> MenuItem {
+        MenuItem(title: title, kind: .placeholder)
+    }
 }

@@ -1,24 +1,37 @@
 import Foundation
 import Observation
 
-/// Holds the stack of open menu pages and the highlighted row on each page.
-/// All input (click wheel today, maybe buttons later) goes through this type.
+/// Holds the stack of open pages and the highlighted row on each list page.
+@MainActor
 @Observable
 final class MenuNavigator {
+    enum Content {
+        case list([MenuItem])
+        case screen(ScreenKind)
+        case message(String)
+    }
+
     struct Page: Identifiable {
         let id = UUID()
         let title: String
-        let items: [MenuItem]
+        var content: Content
         var selection = 0
 
-        /// A page without items stands for a feature that is not built yet.
-        var isPlaceholder: Bool { items.isEmpty }
+        var items: [MenuItem] {
+            if case .list(let items) = content { return items }
+            return []
+        }
+
+        var screen: ScreenKind? {
+            if case .screen(let kind) = content { return kind }
+            return nil
+        }
     }
 
     private(set) var stack: [Page]
 
     init(rootTitle: String, items: [MenuItem]) {
-        stack = [Page(title: rootTitle, items: items)]
+        stack = [Page(title: rootTitle, content: .list(items))]
     }
 
     var current: Page { stack[stack.count - 1] }
@@ -35,17 +48,46 @@ final class MenuNavigator {
         return true
     }
 
-    /// Opens the highlighted entry.
+    /// Opens or runs the highlighted entry.
     func select() {
         let page = current
         guard page.items.indices.contains(page.selection) else { return }
         let item = page.items[page.selection]
-        stack.append(Page(title: item.title, items: item.children))
+        switch item.kind {
+        case .submenu(let make):
+            push(title: item.title, content: .list(make()))
+        case .action(let run):
+            run()
+        case .screen(let kind):
+            push(title: item.title, content: .screen(kind))
+        case .placeholder:
+            push(title: item.title, content: .message("\(item.title) kommt bald"))
+        }
     }
 
-    /// Goes one level up. Does nothing on the main menu.
+    func push(title: String, content: Content) {
+        stack.append(Page(title: title, content: content))
+    }
+
     func back() {
         guard !isAtRoot else { return }
         stack.removeLast()
+    }
+
+    func backToRoot() {
+        guard !isAtRoot else { return }
+        stack.removeLast(stack.count - 1)
+    }
+
+    func replaceRoot(items: [MenuItem]) {
+        stack = [Page(title: stack[0].title, content: .list(items))]
+    }
+
+    /// Rebuilds the current list (e.g. after a setting changed its label), keeping the highlight.
+    func replaceCurrentItems(_ items: [MenuItem]) {
+        let last = stack.count - 1
+        let selection = stack[last].selection
+        stack[last].content = .list(items)
+        stack[last].selection = min(selection, max(items.count - 1, 0))
     }
 }

@@ -9,3 +9,4 @@ Ein Ordner pro Thema. Jede `README.md` enthält: **Frage, Ergebnis, Sicherheit (
 | R04 | Sideloading unter Windows | GitHub Actions + Sideloadly, 7 Tage Laufzeit |
 | R05 | Vorbild-Apps | ClassiPod (Open Source), RetroPod, SepiaPod, Rewound |
 | R06 | Automatisch neu signieren ohne PC | SideStore + Kurzbefehle-Automation, unter iOS 26 noch zu testen |
+| R07 | Funktionsumfang Original + Community | Menübaum, Bedienung, Machbarkeit auf dem iPhone, typische Mods |

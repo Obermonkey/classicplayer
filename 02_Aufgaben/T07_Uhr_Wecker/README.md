@@ -15,3 +15,6 @@ Uhrzeit, Stoppuhr und ein Wecker, der zuverlässig klingelt.
 
 ## Fertig wenn
 Ein Wecker klingelt, obwohl die App beendet ist.
+
+## Ergänzung 12.12.2026 (ADR-0006)
+Zusätzlich: **Weltuhr** (Städte hinzufügen/löschen) und **Sleep-Timer** (Musik nach X Minuten stoppen), Stoppuhr mit Runden und Verlauf (kürzeste, längste, durchschnittliche Runde) wie im Original (R07).

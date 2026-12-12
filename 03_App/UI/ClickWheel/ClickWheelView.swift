@@ -2,7 +2,7 @@ import SwiftUI
 import UIKit
 
 /// The round control in the lower half: circular swipe scrolls,
-/// taps on the four sides and the center act as buttons.
+/// taps on the four sides and the center act as buttons, holding repeats.
 struct ClickWheelView: View {
     let diameter: CGFloat
     let theme: PlayerTheme
@@ -11,10 +11,16 @@ struct ClickWheelView: View {
     @State private var lastAngle: Double?
     @State private var pendingRotation: Double = 0
     @State private var totalRotation: Double = 0
-    @State private var pressedButton: WheelEvent?
+    @State private var pressedButton: WheelButton?
+    @State private var touchActive = false
+    @State private var holdFired = false
+    @State private var holdTask: Task<Void, Never>?
 
     private let tick = UISelectionFeedbackGenerator()
     private let press = UIImpactFeedbackGenerator(style: .light)
+
+    /// Rotation (radians) above which a touch counts as scrolling, not as a press.
+    private let pressTolerance = 0.15
 
     var body: some View {
         ZStack {
@@ -58,11 +64,7 @@ struct ClickWheelView: View {
     private var dragGesture: some Gesture {
         DragGesture(minimumDistance: 0, coordinateSpace: .local)
             .onChanged { value in
-                if lastAngle == nil && totalRotation == 0 && pressedButton == nil {
-                    tick.prepare()
-                    press.prepare()
-                    pressedButton = WheelGeometry.button(at: value.startLocation, diameter: diameter)
-                }
+                if !touchActive { touchBegan(at: value.startLocation) }
                 let r = WheelGeometry.distanceFromCenter(value.location, diameter: diameter)
                 // Rotation only counts on the ring, not on the center button.
                 guard r > diameter * WheelGeometry.centerRadiusRatio else {
@@ -74,23 +76,50 @@ struct ClickWheelView: View {
                     let d = WheelGeometry.delta(from: last, to: angle)
                     pendingRotation += d
                     totalRotation += abs(d)
+                    if totalRotation > pressTolerance {
+                        holdTask?.cancel()
+                        pressedButton = nil
+                    }
                     emitSteps()
                 }
                 lastAngle = angle
             }
             .onEnded { value in
+                holdTask?.cancel()
                 let moved = hypot(value.location.x - value.startLocation.x,
                                   value.location.y - value.startLocation.y)
-                if totalRotation < 0.15, moved < 14,
+                if !holdFired, totalRotation < pressTolerance, moved < 14,
                    let button = WheelGeometry.button(at: value.startLocation, diameter: diameter) {
                     press.impactOccurred()
-                    onEvent(button)
+                    onEvent(.press(button))
                 }
+                touchActive = false
+                holdFired = false
                 lastAngle = nil
                 pendingRotation = 0
                 totalRotation = 0
                 pressedButton = nil
             }
+    }
+
+    private func touchBegan(at point: CGPoint) {
+        touchActive = true
+        tick.prepare()
+        press.prepare()
+        let button = WheelGeometry.button(at: point, diameter: diameter)
+        pressedButton = button
+        guard let button else { return }
+        holdTask = Task { @MainActor in
+            try? await Task.sleep(for: .milliseconds(550))
+            while !Task.isCancelled, touchActive, totalRotation < pressTolerance {
+                holdFired = true
+                press.impactOccurred()
+                onEvent(.hold(button))
+                // Only skip buttons repeat while held (fast forward / rewind).
+                guard button == .next || button == .previous else { break }
+                try? await Task.sleep(for: .milliseconds(250))
+            }
+        }
     }
 
     private func emitSteps() {

@@ -1,0 +1,84 @@
+import MediaPlayer
+import UIKit
+
+/// Connects the engine to the system "Now Playing" controls:
+/// lock screen, Control Center, headphone buttons, Bluetooth remotes.
+@MainActor
+final class RemoteControls {
+    private let engine: PlaybackEngine
+    private let library: MusicLibrary
+    private var artworkTrackID: String?
+    private var artwork: MPMediaItemArtwork?
+
+    init(engine: PlaybackEngine, library: MusicLibrary) {
+        self.engine = engine
+        self.library = library
+        registerCommands()
+    }
+
+    private func registerCommands() {
+        let center = MPRemoteCommandCenter.shared()
+        center.playCommand.addTarget { [weak self] _ in
+            MainActor.assumeIsolated { self?.engine.resume() }
+            return .success
+        }
+        center.pauseCommand.addTarget { [weak self] _ in
+            MainActor.assumeIsolated { self?.engine.pause() }
+            return .success
+        }
+        center.togglePlayPauseCommand.addTarget { [weak self] _ in
+            MainActor.assumeIsolated { self?.engine.togglePlayPause() }
+            return .success
+        }
+        center.nextTrackCommand.addTarget { [weak self] _ in
+            MainActor.assumeIsolated { self?.engine.next() }
+            return .success
+        }
+        center.previousTrackCommand.addTarget { [weak self] _ in
+            MainActor.assumeIsolated { self?.engine.previous() }
+            return .success
+        }
+        center.changePlaybackPositionCommand.addTarget { [weak self] event in
+            guard let event = event as? MPChangePlaybackPositionCommandEvent else { return .commandFailed }
+            let position = event.positionTime
+            MainActor.assumeIsolated { self?.engine.seek(to: position) }
+            return .success
+        }
+    }
+
+    /// Pushes the current track and state to the lock screen.
+    func update() {
+        let infoCenter = MPNowPlayingInfoCenter.default()
+        guard let track = engine.current else {
+            infoCenter.nowPlayingInfo = nil
+            infoCenter.playbackState = .stopped
+            return
+        }
+        var info: [String: Any] = [
+            MPMediaItemPropertyTitle: track.title,
+            MPMediaItemPropertyArtist: track.artist,
+            MPMediaItemPropertyAlbumTitle: track.album,
+            MPMediaItemPropertyPlaybackDuration: engine.duration,
+            MPNowPlayingInfoPropertyElapsedPlaybackTime: engine.currentTime,
+            MPNowPlayingInfoPropertyPlaybackRate: engine.isPlaying ? 1.0 : 0.0,
+            MPNowPlayingInfoPropertyPlaybackQueueIndex: engine.index,
+            MPNowPlayingInfoPropertyPlaybackQueueCount: engine.queue.count,
+        ]
+        if artworkTrackID == track.id, let artwork {
+            info[MPMediaItemPropertyArtwork] = artwork
+        }
+        infoCenter.nowPlayingInfo = info
+        infoCenter.playbackState = engine.isPlaying ? .playing : .paused
+
+        if artworkTrackID != track.id {
+            artworkTrackID = track.id
+            artwork = nil
+            Task { [weak self] in
+                guard let self, let image = await self.library.artwork(for: track),
+                      self.engine.current?.id == track.id else { return }
+                self.artwork = MPMediaItemArtwork(boundsSize: image.size) { _ in image }
+                self.update()
+            }
+        }
+    }
+}

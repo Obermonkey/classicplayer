@@ -24,3 +24,4 @@ Alle Menüs und Wiedergabe lassen sich ohne Tippen ins Display bedienen.
 
 ## Log
 - 12.12.2026: Erste Fassung: `Core/MenuNavigator.swift` (Menü-Stapel, Auswahl), `UI/ClickWheel/WheelGeometry.swift` (Winkel, 15° pro Schritt, Tastenzonen), `UI/ClickWheel/ClickWheelView.swift` (Drehen, Tippen, Haptik), `UI/Menue/ScreenView.swift` (Display mit Kopfzeile, Akku, Markierung), `UI/PlayerView.swift`, Farbschemata Graphit und Silber (`UI/PlayerTheme.swift`). Statusleiste und Home-Balken ausgeblendet. Offen: Halten = Spulen, Lautstärke in „Jetzt läuft“ (beides mit T04), Feinabstimmung am Gerät.
+- 12.12.2026: Ergänzt laut ADR-0006: einstellbare Empfindlichkeit, eigener Klickton (abschaltbar), Halten-Gesten (MENU halten = Hauptmenü, Vor/Zurück halten = spulen, Mitte halten = Kontextmenü).

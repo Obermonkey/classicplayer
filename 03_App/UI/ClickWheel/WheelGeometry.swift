@@ -1,15 +1,19 @@
 import CoreGraphics
 import Foundation
 
+/// The five press areas of the wheel.
+enum WheelButton: Equatable {
+    case center, menu, playPause, next, previous
+}
+
 /// Input events produced by the click wheel.
 enum WheelEvent: Equatable {
-    /// Positive = clockwise = down the list.
+    /// Positive = clockwise = down the list / louder.
     case rotate(Int)
-    case center
-    case menu
-    case playPause
-    case next
-    case previous
+    /// Short press.
+    case press(WheelButton)
+    /// Held down; repeats for next/previous (fast forward / rewind).
+    case hold(WheelButton)
 }
 
 /// Pure math for the wheel, kept free of UI so it can be unit tested later.
@@ -39,8 +43,8 @@ enum WheelGeometry {
         return d
     }
 
-    /// Which button a tap at `point` hits, or nil if it is outside the wheel.
-    static func button(at point: CGPoint, diameter: CGFloat) -> WheelEvent? {
+    /// Which button a touch at `point` hits, or nil if it is outside the wheel.
+    static func button(at point: CGPoint, diameter: CGFloat) -> WheelButton? {
         let r = distanceFromCenter(point, diameter: diameter)
         if r <= diameter * centerRadiusRatio { return .center }
         if r > diameter / 2 { return nil }
