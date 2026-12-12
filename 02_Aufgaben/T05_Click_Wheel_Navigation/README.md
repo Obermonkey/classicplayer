@@ -40,3 +40,5 @@ Alle Menüs und Wiedergabe lassen sich ohne Tippen ins Display bedienen.
   - Sterne immer sichtbar, ohne Bewertung als leere Sterne
   - Display seitlich 16 statt 26 pt Rand (größer), Rad an derselben Position wie in 0.5.0
   - Neue Einstellungen: **Rad-Tempo** (Normal 15° / Schnell 11,25° / Langsam 20° pro Schritt), **Haptik** (Normal / Stark / Aus), **Klickton** (Aus / Leise / Laut; eigener, im Code erzeugter Ton, `UI/ClickWheel/ClickSound.swift`)
+- Rückmeldung zu 0.5.2: Display-Größe passt, Klickton passt.
+- 12.12.2026, 13:14: Version 0.5.3 (grün, **am Gerät zu testen**): Cover-Vorschau im Hauptmenü 52 % der Breite; Cover in „Jetzt läuft“ samt Spiegelung um 9° um die senkrechte Achse gekippt (rechte Kante nach hinten, `NowPlayingView.coverTilt`).
