@@ -2,9 +2,23 @@ import AVFoundation
 import Foundation
 import Observation
 
-/// Plays a queue of tracks with AVAudioEngine (ADR-0006).
-/// The next track is scheduled right behind the current one, so playback is gapless
-/// as long as both files share the same audio format.
+/// One player node with the bookkeeping for the file it plays.
+/// Two decks allow crossfading; gapless playback uses a single deck.
+final class Deck {
+    let player = AVAudioPlayerNode()
+    var file: AVAudioFile?
+    var format: AVAudioFormat?
+    /// Frame in the file where the scheduled segment starts (after a seek).
+    var segmentStart: AVAudioFramePosition = 0
+    /// Player timeline frames of tracks that already finished on this deck since `play()`.
+    var timelineOffset: AVAudioFramePosition = 0
+    /// Next track scheduled right behind the current one (gapless).
+    var prepared: (index: Int, file: AVAudioFile)?
+}
+
+/// Plays a queue of tracks with AVAudioEngine (ADR-0006):
+/// player decks → mixer → EQ → output.
+/// Gapless when crossfade is off and both files share the same format.
 @MainActor
 @Observable
 final class PlaybackEngine {
@@ -18,6 +32,10 @@ final class PlaybackEngine {
     private(set) var currentTime: Double = 0
     private(set) var duration: Double = 0
     var repeatMode: RepeatMode = .off
+    /// 0 = off (gapless). Otherwise seconds of overlap between tracks.
+    var crossfadeSeconds: Double = 0
+    private(set) var eqPreset: EQPreset = .off
+    private(set) var normalizeLoudness = false
 
     var current: Track? { queue.indices.contains(index) ? queue[index] : nil }
 
@@ -25,26 +43,73 @@ final class PlaybackEngine {
     @ObservationIgnored var onChange: (() -> Void)?
 
     @ObservationIgnored private let engine = AVAudioEngine()
-    @ObservationIgnored private let player = AVAudioPlayerNode()
-    @ObservationIgnored let equalizer = AVAudioUnitEQ(numberOfBands: 10)
-    @ObservationIgnored private var file: AVAudioFile?
-    @ObservationIgnored private var connectedFormat: AVAudioFormat?
-    /// Frame in the current file where the scheduled segment starts (after a seek).
-    @ObservationIgnored private var segmentStart: AVAudioFramePosition = 0
-    /// Player timeline frames that belong to tracks already finished since the last `play()`.
-    @ObservationIgnored private var timelineOffset: AVAudioFramePosition = 0
+    @ObservationIgnored private let decks = [Deck(), Deck()]
+    @ObservationIgnored private var active = 0
+    @ObservationIgnored private let deckMixer = AVAudioMixerNode()
+    @ObservationIgnored private let equalizer = AVAudioUnitEQ(numberOfBands: EQPreset.frequencies.count)
     /// Increases on every restart so callbacks of old segments are ignored.
     @ObservationIgnored private var token = 0
-    @ObservationIgnored private var prepared: (index: Int, file: AVAudioFile)?
+    @ObservationIgnored private var fading = false
     @ObservationIgnored private var timer: Timer?
     @ObservationIgnored private var observers: [NSObjectProtocol] = []
+    @ObservationIgnored private var gains = LoudnessCache.load()
+    @ObservationIgnored private var measuring = Set<String>()
+
+    private var deck: Deck { decks[active] }
 
     init() {
-        engine.attach(player)
+        for d in decks { engine.attach(d.player) }
+        engine.attach(deckMixer)
         engine.attach(equalizer)
+        engine.connect(deckMixer, to: equalizer, format: nil)
+        engine.connect(equalizer, to: engine.mainMixerNode, format: nil)
+        for (i, band) in equalizer.bands.enumerated() {
+            band.filterType = .parametric
+            band.frequency = EQPreset.frequencies[i]
+            band.bandwidth = 1.0
+            band.gain = 0
+            band.bypass = false
+        }
         equalizer.bypass = true
         configureSession()
         observeSystem()
+    }
+
+    // MARK: Sound settings
+
+    func setEQ(_ preset: EQPreset) {
+        eqPreset = preset
+        for (i, band) in equalizer.bands.enumerated() {
+            band.gain = preset.gains[i]
+        }
+        updateGain()
+    }
+
+    func setNormalizeLoudness(_ on: Bool) {
+        normalizeLoudness = on
+        if on, let track = current { measureIfNeeded(track) }
+        updateGain()
+    }
+
+    /// EQ preamp (avoids clipping) plus the per-track loudness correction.
+    private func updateGain() {
+        let preamp = -max(eqPreset.gains.max() ?? 0, 0)
+        let trackGain = normalizeLoudness ? (current.flatMap { gains[$0.id] } ?? 0) : 0
+        equalizer.globalGain = preamp + trackGain
+        equalizer.bypass = eqPreset.isFlat && !normalizeLoudness
+    }
+
+    private func measureIfNeeded(_ track: Track) {
+        guard normalizeLoudness, gains[track.id] == nil, !measuring.contains(track.id) else { return }
+        measuring.insert(track.id)
+        let url = track.url
+        Task {
+            let gain = await Task.detached { LoudnessCache.measureGain(url: url) }.value
+            self.measuring.remove(track.id)
+            self.gains[track.id] = gain
+            LoudnessCache.save(self.gains)
+            if self.current?.id == track.id { self.updateGain() }
+        }
     }
 
     // MARK: Public controls
@@ -69,7 +134,7 @@ final class PlaybackEngine {
 
     func pause() {
         guard isPlaying else { return }
-        player.pause()
+        for d in decks { d.player.pause() }
         isPlaying = false
         stopTimer()
         onChange?()
@@ -77,13 +142,14 @@ final class PlaybackEngine {
 
     func resume() {
         guard current != nil else { return }
-        guard file != nil else {
+        guard deck.file != nil else {
             startTrack(at: index, playing: true, from: currentTime)
             return
         }
         do {
             try startEngineIfNeeded()
-            player.play()
+            deck.player.play()
+            if fading { decks[1 - active].player.play() }
             isPlaying = true
             startTimer()
             onChange?()
@@ -127,24 +193,32 @@ final class PlaybackEngine {
             return
         }
         token += 1
-        player.stop()
-        prepared = nil
+        fading = false
+        for d in decks {
+            d.player.stop()
+            d.prepared = nil
+        }
         index = newIndex
+        let d = deck
         do {
             let f = try AVAudioFile(forReading: queue[newIndex].url)
-            file = f
-            try connect(format: f.processingFormat)
+            try connect(d, format: f.processingFormat)
             try startEngineIfNeeded()
+            d.file = f
+            d.player.volume = 1
+            decks[1 - active].player.volume = 0
             let rate = f.processingFormat.sampleRate
             duration = Double(f.length) / rate
             let startFrame = min(max(AVAudioFramePosition(time * rate), 0), max(f.length - 1, 0))
-            segmentStart = startFrame
-            timelineOffset = 0
+            d.segmentStart = startFrame
+            d.timelineOffset = 0
             currentTime = Double(startFrame) / rate
-            schedule(f, from: startFrame, index: newIndex)
+            schedule(f, on: active, from: startFrame, index: newIndex)
             prepareNext()
+            updateGain()
+            measureIfNeeded(queue[newIndex])
             if playing {
-                player.play()
+                d.player.play()
                 isPlaying = true
                 startTimer()
             } else {
@@ -162,14 +236,14 @@ final class PlaybackEngine {
         }
     }
 
-    private func schedule(_ f: AVAudioFile, from startFrame: AVAudioFramePosition, index trackIndex: Int) {
+    private func schedule(_ f: AVAudioFile, on deckIndex: Int, from startFrame: AVAudioFramePosition, index trackIndex: Int) {
         let frames = AVAudioFrameCount(max(f.length - startFrame, 0))
         guard frames > 0 else { return }
         let currentToken = token
-        player.scheduleSegment(f, startingFrame: startFrame, frameCount: frames, at: nil,
-                               completionCallbackType: .dataPlayedBack) { [weak self] _ in
+        decks[deckIndex].player.scheduleSegment(f, startingFrame: startFrame, frameCount: frames, at: nil,
+                                                completionCallbackType: .dataPlayedBack) { [weak self] _ in
             Task { @MainActor in
-                self?.segmentFinished(token: currentToken, index: trackIndex)
+                self?.segmentFinished(token: currentToken, index: trackIndex, deck: deckIndex)
             }
         }
     }
@@ -181,26 +255,30 @@ final class PlaybackEngine {
         return nil
     }
 
-    /// Schedules the following track right behind the current one (gapless).
+    /// Gapless: schedules the following track right behind the current one on the same deck.
     private func prepareNext() {
-        guard let n = upcomingIndex,
+        guard crossfadeSeconds == 0,
+              let n = upcomingIndex,
               let f = try? AVAudioFile(forReading: queue[n].url),
-              f.processingFormat == connectedFormat else { return }
-        schedule(f, from: 0, index: n)
-        prepared = (n, f)
+              f.processingFormat == deck.format else { return }
+        schedule(f, on: active, from: 0, index: n)
+        deck.prepared = (n, f)
+        measureIfNeeded(queue[n])
     }
 
-    private func segmentFinished(token finishedToken: Int, index finishedIndex: Int) {
-        guard finishedToken == token, finishedIndex == index else { return }
-        if let next = prepared, let old = file {
-            timelineOffset += old.length - segmentStart
-            file = next.file
+    private func segmentFinished(token finishedToken: Int, index finishedIndex: Int, deck deckIndex: Int) {
+        guard finishedToken == token, finishedIndex == index, deckIndex == active else { return }
+        let d = deck
+        if let next = d.prepared, let old = d.file {
+            d.timelineOffset += old.length - d.segmentStart
+            d.file = next.file
+            d.segmentStart = 0
+            d.prepared = nil
             index = next.index
-            segmentStart = 0
-            prepared = nil
             duration = Double(next.file.length) / next.file.processingFormat.sampleRate
             currentTime = 0
             prepareNext()
+            updateGain()
             onChange?()
         } else if repeatMode == .one {
             startTrack(at: index, playing: true, from: 0)
@@ -211,11 +289,62 @@ final class PlaybackEngine {
         }
     }
 
+    // MARK: Crossfade
+
+    private func beginCrossfade() {
+        guard !fading, let n = upcomingIndex,
+              let f = try? AVAudioFile(forReading: queue[n].url) else { return }
+        let oldIndex = active
+        let newIndex = 1 - active
+        let newDeck = decks[newIndex]
+        do {
+            newDeck.player.stop()
+            try connect(newDeck, format: f.processingFormat)
+        } catch {
+            return
+        }
+        fading = true
+        newDeck.file = f
+        newDeck.segmentStart = 0
+        newDeck.timelineOffset = 0
+        newDeck.prepared = nil
+        newDeck.player.volume = 0
+        schedule(f, on: newIndex, from: 0, index: n)
+        newDeck.player.play()
+
+        active = newIndex
+        index = n
+        duration = Double(f.length) / f.processingFormat.sampleRate
+        currentTime = 0
+        updateGain()
+        measureIfNeeded(queue[n])
+        onChange?()
+
+        let fadeToken = token
+        let steps = max(Int(crossfadeSeconds / 0.05), 1)
+        Task {
+            for step in 1...steps {
+                try? await Task.sleep(for: .milliseconds(50))
+                guard fadeToken == self.token, self.fading else { return }
+                let level = Float(step) / Float(steps)
+                self.decks[newIndex].player.volume = level
+                self.decks[oldIndex].player.volume = 1 - level
+            }
+            guard fadeToken == self.token else { return }
+            self.decks[oldIndex].player.stop()
+            self.decks[oldIndex].file = nil
+            self.fading = false
+        }
+    }
+
     private func stopAtEnd() {
         token += 1
-        player.stop()
-        prepared = nil
-        file = nil
+        fading = false
+        for d in decks {
+            d.player.stop()
+            d.prepared = nil
+            d.file = nil
+        }
         isPlaying = false
         currentTime = 0
         stopTimer()
@@ -224,12 +353,11 @@ final class PlaybackEngine {
 
     // MARK: Engine and session
 
-    private func connect(format: AVAudioFormat) throws {
-        guard format != connectedFormat else { return }
-        if engine.isRunning { engine.stop() }
-        engine.connect(player, to: equalizer, format: format)
-        engine.connect(equalizer, to: engine.mainMixerNode, format: format)
-        connectedFormat = format
+    private func connect(_ d: Deck, format: AVAudioFormat) throws {
+        guard format != d.format else { return }
+        let bus = d === decks[0] ? 0 : 1
+        engine.connect(d.player, to: deckMixer, fromBus: 0, toBus: bus, format: format)
+        d.format = format
     }
 
     private func startEngineIfNeeded() throws {
@@ -275,7 +403,7 @@ final class PlaybackEngine {
                                             object: engine, queue: .main) { [weak self] _ in
             MainActor.assumeIsolated {
                 guard let self, self.current != nil else { return }
-                self.connectedFormat = nil
+                for d in self.decks { d.format = nil }
                 self.startTrack(at: self.index, playing: self.isPlaying, from: self.currentTime)
             }
         })
@@ -296,10 +424,15 @@ final class PlaybackEngine {
     }
 
     private func tick() {
-        guard isPlaying, let f = file,
-              let nodeTime = player.lastRenderTime,
-              let playerTime = player.playerTime(forNodeTime: nodeTime) else { return }
-        let frames = playerTime.sampleTime - timelineOffset + segmentStart
+        let d = deck
+        guard isPlaying, let f = d.file,
+              let nodeTime = d.player.lastRenderTime,
+              let playerTime = d.player.playerTime(forNodeTime: nodeTime) else { return }
+        let frames = playerTime.sampleTime - d.timelineOffset + d.segmentStart
         currentTime = min(max(Double(frames) / f.processingFormat.sampleRate, 0), duration)
+        if crossfadeSeconds > 0, !fading, duration > crossfadeSeconds * 2,
+           duration - currentTime <= crossfadeSeconds {
+            beginCrossfade()
+        }
     }
 }

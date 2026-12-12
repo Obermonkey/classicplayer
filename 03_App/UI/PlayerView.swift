@@ -8,7 +8,8 @@ struct PlayerView: View {
     var theme: PlayerTheme = .graphite
 
     var body: some View {
-        GeometryReader { geo in
+        let theme = self.theme.withHighlight(model.accentColor)
+        return GeometryReader { geo in
             let width = geo.size.width
             let wheelDiameter = min(width * 0.82, geo.size.height * 0.42)
             VStack(spacing: 0) {

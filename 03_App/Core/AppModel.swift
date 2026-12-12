@@ -1,5 +1,6 @@
 import Foundation
 import Observation
+import SwiftUI
 
 /// Ties library, playback, volume and menus together and routes wheel input.
 @MainActor
@@ -39,20 +40,53 @@ final class AppModel {
     var onTheGo: [String] = UserDefaults.standard.stringArray(forKey: "onTheGo") ?? []
     var ratings: [String: Int] = (UserDefaults.standard.dictionary(forKey: "ratings") as? [String: Int]) ?? [:]
 
+    /// "Farben passend zum Cover": highlight color taken from the current cover.
+    var coverColorsOn = UserDefaults.standard.bool(forKey: "coverColors")
+    var accentColor: Color?
+
+    static let crossfadeOptions: [Double] = [0, 2, 4, 6, 8, 12]
+
     @ObservationIgnored private var remote: RemoteControls?
     @ObservationIgnored private var scrubGeneration = 0
     @ObservationIgnored private var toastGeneration = 0
     @ObservationIgnored private var jumpGeneration = 0
     @ObservationIgnored private var recentSteps: [Date] = []
+    @ObservationIgnored private var accentTrackID: String?
 
     init() {
-        if let raw = UserDefaults.standard.string(forKey: "repeatMode"),
+        let defaults = UserDefaults.standard
+        if let raw = defaults.string(forKey: "repeatMode"),
            let mode = PlaybackEngine.RepeatMode(rawValue: raw) {
             engine.repeatMode = mode
         }
+        if let raw = defaults.string(forKey: "eqPreset"), let preset = EQPreset(rawValue: raw) {
+            engine.setEQ(preset)
+        }
+        engine.crossfadeSeconds = defaults.double(forKey: "crossfade")
+        engine.setNormalizeLoudness(defaults.bool(forKey: "normalizeLoudness"))
         navigator.replaceRoot(items: mainMenu())
         remote = RemoteControls(engine: engine, library: library)
-        engine.onChange = { [weak self] in self?.remote?.update() }
+        engine.onChange = { [weak self] in
+            self?.remote?.update()
+            self?.updateAccent()
+        }
+    }
+
+    // MARK: Cover colors
+
+    private func updateAccent() {
+        guard coverColorsOn, let track = engine.current else {
+            accentColor = nil
+            accentTrackID = nil
+            return
+        }
+        guard track.id != accentTrackID else { return }
+        accentTrackID = track.id
+        Task {
+            let image = await library.artwork(for: track)
+            guard self.engine.current?.id == track.id else { return }
+            self.accentColor = image.flatMap { CoverColor.accent(from: $0) }
+        }
     }
 
     // MARK: Menus (structure follows the original, R07)
@@ -178,6 +212,27 @@ final class AppModel {
                 self.cycleRepeat()
                 self.navigator.replaceCurrentItems(self.settingsMenu())
             },
+            .submenu("Equalizer") { [unowned self] in self.eqMenu() },
+            .action("Überblenden: \(crossfadeLabel)") { [unowned self] in
+                let all = Self.crossfadeOptions
+                let next = all[((all.firstIndex(of: self.engine.crossfadeSeconds) ?? 0) + 1) % all.count]
+                self.engine.crossfadeSeconds = next
+                UserDefaults.standard.set(next, forKey: "crossfade")
+                self.navigator.replaceCurrentItems(self.settingsMenu())
+            },
+            .action("Lautstärkeausgleich: \(engine.normalizeLoudness ? "Ein" : "Aus")") { [unowned self] in
+                let on = !self.engine.normalizeLoudness
+                self.engine.setNormalizeLoudness(on)
+                UserDefaults.standard.set(on, forKey: "normalizeLoudness")
+                self.navigator.replaceCurrentItems(self.settingsMenu())
+            },
+            .action("Farben vom Cover: \(coverColorsOn ? "Ein" : "Aus")") { [unowned self] in
+                self.coverColorsOn.toggle()
+                UserDefaults.standard.set(self.coverColorsOn, forKey: "coverColors")
+                self.accentTrackID = nil
+                self.updateAccent()
+                self.navigator.replaceCurrentItems(self.settingsMenu())
+            },
             .action("Sperrbildschirm: \(remote?.style.label ?? "–")") { [unowned self] in
                 guard let remote = self.remote else { return }
                 let all = RemoteControls.Style.allCases
@@ -189,6 +244,22 @@ final class AppModel {
             },
             .screen("Über", .about),
         ]
+    }
+
+    func eqMenu() -> [MenuItem] {
+        EQPreset.allCases.map { preset in
+            var item = MenuItem.action(preset.label) { [unowned self] in
+                self.engine.setEQ(preset)
+                UserDefaults.standard.set(preset.rawValue, forKey: "eqPreset")
+                self.navigator.replaceCurrentItems(self.eqMenu())
+            }
+            if preset == engine.eqPreset { item = item.with(icon: "checkmark") }
+            return item
+        }
+    }
+
+    private var crossfadeLabel: String {
+        engine.crossfadeSeconds == 0 ? "Aus (lückenlos)" : "\(Int(engine.crossfadeSeconds)) s"
     }
 
     private var repeatLabel: String {
