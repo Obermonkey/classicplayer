@@ -12,8 +12,13 @@ struct PlayerView: View {
         return GeometryReader { geo in
             let width = geo.size.width
             let wheelDiameter = min(width * 0.82, geo.size.height * 0.44)
+            // Wheel stays where it was in 0.5.0 (centered below a 26 pt-inset display);
+            // the display itself is a bit larger now, so the gap to the wheel shrinks.
+            let oldScreenBottom = 22 + (width - 52) * 0.75 + 10
+            let wheelTop = oldScreenBottom + max((geo.size.height - oldScreenBottom - wheelDiameter) / 2, 12)
             // Display in 4:3 like the original, inside a black bezel.
-            let screenWidth = width - 2 * 26
+            let screenWidth = width - 2 * 16
+            let screenBottom = 22 + screenWidth * 0.75 + 10
             VStack(spacing: 0) {
                 ScreenView(model: model, theme: theme)
                     .frame(width: screenWidth, height: screenWidth * 0.75)
@@ -26,7 +31,7 @@ struct PlayerView: View {
                     .overlay(Rectangle().stroke(Color.black, lineWidth: 1))
                     .shadow(color: .white.opacity(0.25), radius: 0, y: 1)
                     .padding(.top, 22)
-                Spacer(minLength: 12)
+                Spacer().frame(height: max(wheelTop - screenBottom, 10))
                 ClickWheelView(diameter: wheelDiameter, theme: theme,
                                stepAngle: model.wheelSpeed.stepAngle,
                                hapticIntensity: model.wheelHaptics.intensity) { event in
