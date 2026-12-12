@@ -26,3 +26,11 @@ Alle Menüs und Wiedergabe lassen sich ohne Tippen ins Display bedienen.
 - 12.12.2026: Erste Fassung: `Core/MenuNavigator.swift` (Menü-Stapel, Auswahl), `UI/ClickWheel/WheelGeometry.swift` (Winkel, 15° pro Schritt, Tastenzonen), `UI/ClickWheel/ClickWheelView.swift` (Drehen, Tippen, Haptik), `UI/Menue/ScreenView.swift` (Display mit Kopfzeile, Akku, Markierung), `UI/PlayerView.swift`, Farbschemata Graphit und Silber (`UI/PlayerTheme.swift`). Statusleiste und Home-Balken ausgeblendet. Offen: Halten = Spulen, Lautstärke in „Jetzt läuft“ (beides mit T04), Feinabstimmung am Gerät.
 - 12.12.2026: Ergänzt laut ADR-0006: einstellbare Empfindlichkeit, eigener Klickton (abschaltbar), Halten-Gesten (MENU halten = Hauptmenü, Vor/Zurück halten = spulen, Mitte halten = Kontextmenü).
 - 12.12.2026: Rückmeldung des Nutzers zur Optik (F2): Haptik ca. 10 % stärker; Schrift deutlich eckiger, keine Rundungen, etwas mehr Laufweite; keine abgerundeten Ecken; Vor/Zurück als zwei Dreiecke, die sich an der Spitze leicht berühren, plus senkrechter Strich; Play/Pause-Symbol im selben Stil; Kontraste umdrehen: Rad dunkel, Gehäuse grau-metallisch (Vorbild: schwarze Variante).
+- 12.12.2026, 12:53: Version 0.5.0 (grün, **am Gerät zu testen**). Vorlage: Fotos der 7. Generation vom Nutzer (`00_Eingang/Beispiel Bilder/`, nicht im Repo). Ziel laut Nutzer: so nah wie möglich am Original, Echtheit im Vordergrund, Schwächen verbessern. Umgesetzt (eigene Zeichnung, keine Original-Grafiken):
+  - Display im Seitenverhältnis 4:3 mit schwarzem Rahmen, Rad dadurch größer
+  - Kopfzeile: hellgrauer Verlauf, Titel links, blaues Play/Pause-Symbol und gezeichneter Akku rechts (grün, gelb unter 30 %, rot unter 15 %, Blitz beim Laden)
+  - Hauptmenü und Musik-Menü geteilt: Liste links, rechts langsam zoomende Cover, die alle 7 s überblenden
+  - Listen: fette schwarze Zeilen, blaue Markierung mit Glanz, Pfeil, schmale Bildlaufleiste bei langen Listen
+  - Jetzt läuft: Cover mit Spiegelung links, Titel/Interpret/Album/Sterne/„N von M“ rechts, glänzende Leiste mit Zeiten links und rechts
+  - Spulen durch Halten: erst 2 s pro Schritt, nach 2 s 5 s, nach 5 s 10 s (wie das Original beschleunigend; kurze Klangschnipsel beim Spulen sind gewollt wie beim Original)
+- Rückmeldung Nutzer zu 0.4.0: alle Funktionen in Ordnung, Rad-Optik „super“.
