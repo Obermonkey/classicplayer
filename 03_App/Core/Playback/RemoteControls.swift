@@ -5,6 +5,32 @@ import UIKit
 /// lock screen, Control Center, headphone buttons, Bluetooth remotes.
 @MainActor
 final class RemoteControls {
+    /// How much the lock screen shows (setting, T12).
+    enum Style: String, CaseIterable {
+        /// System player without cover: title, artist, back/play/next.
+        case compact
+        /// System player with large cover.
+        case cover
+        /// Nothing: only the wallpaper. Headphone/Bluetooth buttons then do nothing either.
+        case off
+
+        var label: String {
+            switch self {
+            case .compact: return "Kompakt"
+            case .cover: return "Cover"
+            case .off: return "Aus"
+            }
+        }
+    }
+
+    var style: Style {
+        didSet {
+            UserDefaults.standard.set(style.rawValue, forKey: "lockScreenStyle")
+            setCommandsEnabled(style != .off)
+            update()
+        }
+    }
+
     private let engine: PlaybackEngine
     private let library: MusicLibrary
     private var artworkTrackID: String?
@@ -13,7 +39,18 @@ final class RemoteControls {
     init(engine: PlaybackEngine, library: MusicLibrary) {
         self.engine = engine
         self.library = library
+        self.style = Style(rawValue: UserDefaults.standard.string(forKey: "lockScreenStyle") ?? "") ?? .compact
         registerCommands()
+        setCommandsEnabled(style != .off)
+    }
+
+    private func setCommandsEnabled(_ enabled: Bool) {
+        let center = MPRemoteCommandCenter.shared()
+        for command in [center.playCommand, center.pauseCommand, center.togglePlayPauseCommand,
+                        center.nextTrackCommand, center.previousTrackCommand,
+                        center.changePlaybackPositionCommand] {
+            command.isEnabled = enabled
+        }
     }
 
     private func registerCommands() {
@@ -49,7 +86,7 @@ final class RemoteControls {
     /// Pushes the current track and state to the lock screen.
     func update() {
         let infoCenter = MPNowPlayingInfoCenter.default()
-        guard let track = engine.current else {
+        guard style != .off, let track = engine.current else {
             infoCenter.nowPlayingInfo = nil
             infoCenter.playbackState = .stopped
             return
@@ -64,13 +101,13 @@ final class RemoteControls {
             MPNowPlayingInfoPropertyPlaybackQueueIndex: engine.index,
             MPNowPlayingInfoPropertyPlaybackQueueCount: engine.queue.count,
         ]
-        if artworkTrackID == track.id, let artwork {
+        if style == .cover, artworkTrackID == track.id, let artwork {
             info[MPMediaItemPropertyArtwork] = artwork
         }
         infoCenter.nowPlayingInfo = info
         infoCenter.playbackState = engine.isPlaying ? .playing : .paused
 
-        if artworkTrackID != track.id {
+        if style == .cover, artworkTrackID != track.id {
             artworkTrackID = track.id
             artwork = nil
             Task { [weak self] in

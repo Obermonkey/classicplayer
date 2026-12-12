@@ -133,6 +133,12 @@ final class AppModel {
                 self.cycleRepeat()
                 self.navigator.replaceCurrentItems(self.settingsMenu())
             },
+            .action("Sperrbildschirm: \(remote?.style.label ?? "–")") { [unowned self] in
+                guard let remote = self.remote else { return }
+                let all = RemoteControls.Style.allCases
+                remote.style = all[(all.firstIndex(of: remote.style)! + 1) % all.count]
+                self.navigator.replaceCurrentItems(self.settingsMenu())
+            },
             .action("Bibliothek neu einlesen") { [unowned self] in
                 Task { await self.library.scan() }
             },
