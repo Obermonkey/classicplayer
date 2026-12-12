@@ -11,17 +11,21 @@ struct PlayerView: View {
         let theme = self.theme.withHighlight(model.accentColor)
         return GeometryReader { geo in
             let width = geo.size.width
-            let wheelDiameter = min(width * 0.82, geo.size.height * 0.42)
+            let wheelDiameter = min(width * 0.82, geo.size.height * 0.44)
+            // Display in 4:3 like the original, inside a black bezel.
+            let screenWidth = width - 2 * 26
             VStack(spacing: 0) {
                 ScreenView(model: model, theme: theme)
-                    .frame(height: geo.size.height * 0.44)
+                    .frame(width: screenWidth, height: screenWidth * 0.75)
                     .clipShape(Rectangle())
-                    .overlay(
-                        Rectangle()
-                            .stroke(Color.black.opacity(0.6), lineWidth: 2)
+                    .padding(5)
+                    .background(
+                        LinearGradient(colors: [Color(white: 0.02), Color(white: 0.12)],
+                                       startPoint: .top, endPoint: .bottom)
                     )
-                    .padding(.horizontal, 18)
-                    .padding(.top, 14)
+                    .overlay(Rectangle().stroke(Color.black, lineWidth: 1))
+                    .shadow(color: .white.opacity(0.25), radius: 0, y: 1)
+                    .padding(.top, 22)
                 Spacer(minLength: 12)
                 ClickWheelView(diameter: wheelDiameter, theme: theme) { event in
                     model.handle(event)

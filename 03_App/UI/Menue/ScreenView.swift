@@ -1,49 +1,24 @@
 import SwiftUI
 import UIKit
 
-/// The "display" in the upper half: header bar plus the current page.
+/// The "display": header bar plus the current page, styled after the reference photos
+/// of the 7th-generation device (own drawing, no original assets).
 struct ScreenView: View {
     let model: AppModel
     let theme: PlayerTheme
 
+    static let headerHeight: CGFloat = 24
+    static let rowHeight: CGFloat = 27
+
     var body: some View {
         VStack(spacing: 0) {
-            header
-            Rectangle().fill(Color(white: 0.55)).frame(height: 1)
+            StatusHeader(model: model, theme: theme)
             content
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
+                .clipped()
         }
-        .background(theme.screenBackground)
+        .background(Color.white)
         .overlay { overlays }
-    }
-
-    // MARK: Header: play state, title, battery (like the original)
-
-    private var header: some View {
-        ZStack {
-            Text(model.navigator.current.title)
-                .playerFont(15, .bold)
-                .lineLimit(1)
-                .padding(.horizontal, 44)
-            HStack {
-                if model.engine.current != nil {
-                    Group {
-                        if model.engine.isPlaying {
-                            PlayIcon().frame(width: 9, height: 10)
-                        } else {
-                            PauseIcon().frame(width: 9, height: 10)
-                        }
-                    }
-                }
-                Spacer()
-                BatteryIndicator()
-            }
-            .padding(.horizontal, 8)
-        }
-        .foregroundStyle(theme.headerText)
-        .frame(height: 28)
-        .frame(maxWidth: .infinity)
-        .background(theme.header)
     }
 
     // MARK: Content
@@ -55,8 +30,17 @@ struct ScreenView: View {
         case .list(let items):
             if items.isEmpty {
                 message(model.library.isScanning ? "Musik wird eingelesen …" : "Keine Einträge")
+            } else if showsPreview {
+                // Main menu and music menu: list on the left, slowly moving covers on the right.
+                HStack(spacing: 0) {
+                    MenuListView(items: items, selection: page.selection, pageID: page.id, theme: theme)
+                        .frame(maxWidth: .infinity)
+                    CoverSlideshow(model: model)
+                        .frame(maxWidth: .infinity, maxHeight: .infinity)
+                        .clipped()
+                }
             } else {
-                list(items, selection: page.selection, pageID: page.id)
+                MenuListView(items: items, selection: page.selection, pageID: page.id, theme: theme)
             }
         case .screen(.nowPlaying):
             NowPlayingView(model: model, theme: theme)
@@ -73,91 +57,131 @@ struct ScreenView: View {
         }
     }
 
+    private var showsPreview: Bool {
+        let nav = model.navigator
+        return (nav.isAtRoot || (nav.stack.count == 2 && nav.current.title == "Musik"))
+            && !model.library.albumEntries.isEmpty
+    }
+
     @ViewBuilder
     private var overlays: some View {
         if let letter = model.jumpLetter {
             Text(letter)
-                .playerFont(44, .bold)
+                .playerFont(40, .bold)
                 .foregroundStyle(.white)
-                .frame(width: 76, height: 76)
-                .background(Color.black.opacity(0.65))
+                .frame(width: 70, height: 70)
+                .background(Color.black.opacity(0.7))
         } else if let toast = model.toast {
             Text(toast)
-                .playerFont(15, .bold)
+                .playerFont(14, .bold)
                 .foregroundStyle(.white)
-                .padding(.horizontal, 14)
-                .padding(.vertical, 10)
-                .background(Color.black.opacity(0.7))
+                .padding(.horizontal, 12)
+                .padding(.vertical, 9)
+                .background(Color.black.opacity(0.75))
         }
     }
 
     private func message(_ text: String) -> some View {
         Text(text)
-            .playerFont(17, .medium)
+            .playerFont(15, .bold)
             .multilineTextAlignment(.center)
-            .foregroundStyle(theme.screenText.opacity(0.6))
+            .foregroundStyle(Color(white: 0.35))
             .padding()
     }
+}
 
-    private func list(_ items: [MenuItem], selection: Int, pageID: UUID) -> some View {
-        ScrollViewReader { proxy in
-            ScrollView(.vertical, showsIndicators: false) {
-                LazyVStack(spacing: 0) {
-                    ForEach(Array(items.enumerated()), id: \.offset) { index, item in
-                        row(item, selected: index == selection)
-                            .id(index)
-                    }
+// MARK: Header
+
+/// Light grey bar: page title left, play state and battery right (like the reference).
+struct StatusHeader: View {
+    let model: AppModel
+    let theme: PlayerTheme
+
+    var body: some View {
+        HStack(spacing: 6) {
+            Text(model.navigator.current.title)
+                .playerFont(13, .bold)
+                .foregroundStyle(Color(white: 0.12))
+                .lineLimit(1)
+            Spacer(minLength: 4)
+            if model.engine.current != nil {
+                if model.engine.isPlaying {
+                    PlayIcon()
+                        .fill(LinearGradient(colors: [Color(red: 0.45, green: 0.72, blue: 1.0),
+                                                      Color(red: 0.10, green: 0.42, blue: 0.85)],
+                                             startPoint: .top, endPoint: .bottom))
+                        .frame(width: 9, height: 10)
+                } else {
+                    PauseIcon()
+                        .fill(LinearGradient(colors: [Color(red: 0.45, green: 0.72, blue: 1.0),
+                                                      Color(red: 0.10, green: 0.42, blue: 0.85)],
+                                             startPoint: .top, endPoint: .bottom))
+                        .frame(width: 9, height: 10)
                 }
             }
-            .scrollDisabled(true)
-            .onAppear { proxy.scrollTo(selection) }
-            .onChange(of: selection) { _, newValue in
-                proxy.scrollTo(newValue)
-            }
+            BatteryView()
         }
-        .id(pageID)
-    }
-
-    private func row(_ item: MenuItem, selected: Bool) -> some View {
-        HStack(spacing: 8) {
-            if let icon = item.icon {
-                Image(systemName: icon)
-                    .font(.system(size: 13))
-                    .frame(width: 18)
-            }
-            Text(item.title)
-                .playerFont(18, .bold)
-                .lineLimit(1)
-            Spacer()
-            if item.showsArrow {
-                Image(systemName: "chevron.right")
-                    .font(.system(size: 13, weight: .heavy))
-            }
-        }
-        .padding(.horizontal, 10)
-        .frame(height: 36)
-        .foregroundStyle(selected ? theme.highlightText : theme.screenText)
-        .background {
-            if selected { Rectangle().fill(theme.highlight) }
+        .padding(.horizontal, 6)
+        .frame(height: ScreenView.headerHeight)
+        .background(
+            LinearGradient(colors: [Color(white: 0.98), Color(white: 0.86), Color(white: 0.80)],
+                           startPoint: .top, endPoint: .bottom)
+        )
+        .overlay(alignment: .bottom) {
+            Rectangle().fill(Color(white: 0.55)).frame(height: 1)
         }
     }
 }
 
-/// Small battery symbol in the header, with charging state.
-struct BatteryIndicator: View {
-    @State private var level: Float = -1
+/// Drawn battery: outlined body with nub, green fill (yellow/red when low), bolt when charging.
+struct BatteryView: View {
+    @State private var level: Float = 1
     @State private var state: UIDevice.BatteryState = .unknown
 
     var body: some View {
-        Image(systemName: symbol)
-            .font(.system(size: 15))
-            .onAppear(perform: refresh)
-            .onReceive(NotificationCenter.default.publisher(for: UIDevice.batteryLevelDidChangeNotification)) { _ in
-                refresh()
+        HStack(spacing: 0) {
+            ZStack(alignment: .leading) {
+                Rectangle()
+                    .fill(LinearGradient(colors: [Color(white: 0.92), Color(white: 0.78)],
+                                         startPoint: .top, endPoint: .bottom))
+                Rectangle()
+                    .fill(fill)
+                    .frame(width: 19 * CGFloat(shownLevel))
+                    .padding(1)
+                if charging {
+                    Image(systemName: "bolt.fill")
+                        .font(.system(size: 7, weight: .black))
+                        .foregroundStyle(.white)
+                        .shadow(color: .black.opacity(0.5), radius: 0.5)
+                        .frame(maxWidth: .infinity)
+                }
             }
-            .onReceive(NotificationCenter.default.publisher(for: UIDevice.batteryStateDidChangeNotification)) { _ in
-                refresh()
-            }
+            .frame(width: 21, height: 10)
+            .overlay(Rectangle().stroke(Color(white: 0.35), lineWidth: 1))
+            Rectangle()
+                .fill(Color(white: 0.35))
+                .frame(width: 2, height: 5)
+        }
+        .onAppear(perform: refresh)
+        .onReceive(NotificationCenter.default.publisher(for: UIDevice.batteryLevelDidChangeNotification)) { _ in
+            refresh()
+        }
+        .onReceive(NotificationCenter.default.publisher(for: UIDevice.batteryStateDidChangeNotification)) { _ in
+            refresh()
+        }
+    }
+
+    private var charging: Bool { state == .charging || state == .full }
+    private var shownLevel: Float { level < 0 ? 1 : max(level, 0.06) }
+
+    private var fill: LinearGradient {
+        let colors: [Color]
+        switch shownLevel {
+        case ..<0.15: colors = [Color(red: 1.0, green: 0.45, blue: 0.40), Color(red: 0.80, green: 0.10, blue: 0.08)]
+        case ..<0.3: colors = [Color(red: 1.0, green: 0.90, blue: 0.40), Color(red: 0.85, green: 0.65, blue: 0.05)]
+        default: colors = [Color(red: 0.62, green: 0.95, blue: 0.45), Color(red: 0.20, green: 0.70, blue: 0.12)]
+        }
+        return LinearGradient(colors: colors, startPoint: .top, endPoint: .bottom)
     }
 
     private func refresh() {
@@ -165,16 +189,143 @@ struct BatteryIndicator: View {
         level = UIDevice.current.batteryLevel
         state = UIDevice.current.batteryState
     }
+}
 
-    private var symbol: String {
-        if state == .charging || state == .full { return "battery.100percent.bolt" }
-        switch level {
-        case ..<0: return "battery.100percent"
-        case ..<0.2: return "battery.0percent"
-        case ..<0.4: return "battery.25percent"
-        case ..<0.65: return "battery.50percent"
-        case ..<0.9: return "battery.75percent"
-        default: return "battery.100percent"
+// MARK: List
+
+/// Menu list: bold black rows, glossy blue highlight, arrow on rows that lead on,
+/// thin scroll bar on the right when the list is longer than the screen.
+struct MenuListView: View {
+    let items: [MenuItem]
+    let selection: Int
+    let pageID: UUID
+    let theme: PlayerTheme
+
+    var body: some View {
+        GeometryReader { geo in
+            let visible = max(Int(geo.size.height / ScreenView.rowHeight), 1)
+            let scrolls = items.count > visible
+            HStack(spacing: 0) {
+                ScrollViewReader { proxy in
+                    ScrollView(.vertical, showsIndicators: false) {
+                        LazyVStack(spacing: 0) {
+                            ForEach(Array(items.enumerated()), id: \.offset) { index, item in
+                                row(item, selected: index == selection)
+                                    .id(index)
+                            }
+                        }
+                    }
+                    .scrollDisabled(true)
+                    .onAppear { proxy.scrollTo(selection) }
+                    .onChange(of: selection) { _, newValue in
+                        proxy.scrollTo(newValue)
+                    }
+                }
+                if scrolls {
+                    scrollBar(height: geo.size.height, visible: visible)
+                }
+            }
+        }
+        .id(pageID)
+    }
+
+    private func row(_ item: MenuItem, selected: Bool) -> some View {
+        HStack(spacing: 6) {
+            if let icon = item.icon {
+                Image(systemName: icon)
+                    .font(.system(size: 11, weight: .bold))
+                    .frame(width: 14)
+            }
+            Text(item.title)
+                .playerFont(16, .bold)
+                .lineLimit(1)
+            Spacer(minLength: 4)
+            if item.showsArrow {
+                Image(systemName: "chevron.right")
+                    .font(.system(size: 12, weight: .heavy))
+            }
+        }
+        .padding(.leading, 7)
+        .padding(.trailing, 6)
+        .frame(height: ScreenView.rowHeight)
+        .foregroundStyle(selected ? Color.white : Color.black)
+        .background {
+            if selected {
+                ZStack(alignment: .top) {
+                    Rectangle().fill(theme.highlight)
+                    // Gloss on the upper half.
+                    Rectangle()
+                        .fill(LinearGradient(colors: [.white.opacity(0.35), .white.opacity(0.08)],
+                                             startPoint: .top, endPoint: .bottom))
+                        .frame(height: ScreenView.rowHeight / 2)
+                }
+            }
+        }
+    }
+
+    private func scrollBar(height: CGFloat, visible: Int) -> some View {
+        let thumb = max(height * CGFloat(visible) / CGFloat(items.count), 14)
+        let maxOffset = height - thumb
+        let fraction = items.count > 1 ? CGFloat(selection) / CGFloat(items.count - 1) : 0
+        return ZStack(alignment: .top) {
+            Rectangle().fill(Color(white: 0.90))
+            Rectangle()
+                .fill(LinearGradient(colors: [Color(white: 0.55), Color(white: 0.35)],
+                                     startPoint: .leading, endPoint: .trailing))
+                .frame(height: thumb)
+                .offset(y: maxOffset * fraction)
+        }
+        .frame(width: 6)
+        .overlay(alignment: .leading) {
+            Rectangle().fill(Color(white: 0.70)).frame(width: 1)
+        }
+    }
+}
+
+// MARK: Cover preview
+
+/// Right half of the main menu: album covers that slowly zoom and drift, then cross-fade.
+struct CoverSlideshow: View {
+    let model: AppModel
+
+    @State private var image: UIImage?
+    @State private var zoomed = false
+    @State private var slide = 0
+
+    var body: some View {
+        ZStack {
+            Color.black
+            if let image {
+                Image(uiImage: image)
+                    .resizable()
+                    .scaledToFill()
+                    .scaleEffect(zoomed ? 1.25 : 1.05, anchor: slide % 2 == 0 ? .topLeading : .bottomTrailing)
+                    .id(slide)
+                    .transition(.opacity)
+            }
+        }
+        .task {
+            while !Task.isCancelled {
+                await showNext()
+                try? await Task.sleep(for: .seconds(7))
+            }
+        }
+    }
+
+    private func showNext() async {
+        let albums = model.library.albumEntries
+        guard !albums.isEmpty else { return }
+        for _ in 0..<6 {
+            let album = albums[Int.random(in: albums.indices)]
+            if let art = await model.library.artwork(for: album.cover) {
+                zoomed = false
+                withAnimation(.easeInOut(duration: 0.8)) {
+                    image = art
+                    slide += 1
+                }
+                withAnimation(.linear(duration: 7.5)) { zoomed = true }
+                return
+            }
         }
     }
 }

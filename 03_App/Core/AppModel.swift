@@ -51,6 +51,8 @@ final class AppModel {
     @ObservationIgnored private var toastGeneration = 0
     @ObservationIgnored private var jumpGeneration = 0
     @ObservationIgnored private var recentSteps: [Date] = []
+    @ObservationIgnored private var holdStreak = 0
+    @ObservationIgnored private var lastHold: Date = .distantPast
     @ObservationIgnored private var accentTrackID: String?
 
     init() {
@@ -450,10 +452,22 @@ final class AppModel {
         case .press(.playPause): engine.togglePlayPause()
         case .press(.next): engine.next()
         case .press(.previous): engine.previous()
-        case .hold(.next): engine.seek(by: 5)
-        case .hold(.previous): engine.seek(by: -5)
+        case .hold(.next): engine.seek(by: holdSeekStep())
+        case .hold(.previous): engine.seek(by: -holdSeekStep())
         case .hold(.playPause): engine.pause()
         default: break
+        }
+    }
+
+    /// Holding a skip button seeks slowly at first and faster the longer it is held, like the original.
+    private func holdSeekStep() -> Double {
+        let now = Date()
+        holdStreak = now.timeIntervalSince(lastHold) < 0.5 ? holdStreak + 1 : 0
+        lastHold = now
+        switch holdStreak {
+        case ..<8: return 2
+        case ..<20: return 5
+        default: return 10
         }
     }
 
