@@ -1,0 +1,10 @@
+# Xcode (wird per XcodeGen erzeugt)
+*.xcodeproj/
+*.xcworkspace/
+build/
+DerivedData/
+Payload/
+*.ipa
+# Windows
+Thumbs.db
+desktop.ini

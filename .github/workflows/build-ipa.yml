@@ -1,0 +1,38 @@
+# Baut bei jedem Push eine unsignierte .ipa (ADR-0002). Signiert wird auf dem iPhone bzw. per Sideloadly (ADR-0005).
+name: Build IPA
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+jobs:
+  build:
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Neuestes Xcode wählen (iOS-26-SDK nötig)
+        run: |
+          XCODE=$(ls -d /Applications/Xcode_*.app | sort -V | tail -1)
+          echo "Nutze $XCODE"
+          sudo xcode-select -s "$XCODE"
+          xcodebuild -version
+      - name: XcodeGen installieren
+        run: brew install xcodegen
+      - name: Projekt erzeugen
+        working-directory: 03_App
+        run: xcodegen generate
+      - name: Bauen (unsigniert)
+        working-directory: 03_App
+        run: |
+          xcodebuild -project ClassicPlayer.xcodeproj -scheme ClassicPlayer \
+            -configuration Release -sdk iphoneos -derivedDataPath build \
+            CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO CODE_SIGN_IDENTITY="" build
+      - name: IPA packen
+        working-directory: 03_App
+        run: |
+          mkdir -p Payload
+          cp -R build/Build/Products/Release-iphoneos/ClassicPlayer.app Payload/
+          zip -qr ClassicPlayer.ipa Payload
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ClassicPlayer-ipa
+          path: 03_App/ClassicPlayer.ipa

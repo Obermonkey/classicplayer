@@ -1,0 +1,36 @@
+name: ClassicPlayer
+options:
+  bundleIdPrefix: local.classicplayer
+  deploymentTarget:
+    iOS: "26.0"
+settings:
+  base:
+    MARKETING_VERSION: "0.1.0"
+    CURRENT_PROJECT_VERSION: "1"
+    SWIFT_VERSION: "5.0"
+targets:
+  ClassicPlayer:
+    type: application
+    platform: iOS
+    scheme: {}
+    sources:
+      - path: App
+        excludes: ["**/*.md"]
+      - path: Core
+        excludes: ["**/*.md"]
+      - path: UI
+        excludes: ["**/*.md"]
+    info:
+      path: App/Info.plist
+      properties:
+        CFBundleDisplayName: ClassicPlayer
+        UILaunchScreen: {}
+        UIRequiresFullScreen: true
+        UIStatusBarStyle: UIStatusBarStyleLightContent
+        UISupportedInterfaceOrientations:
+          - UIInterfaceOrientationPortrait
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: local.classicplayer.app
+        TARGETED_DEVICE_FAMILY: "1"
+        CODE_SIGN_STYLE: Manual
