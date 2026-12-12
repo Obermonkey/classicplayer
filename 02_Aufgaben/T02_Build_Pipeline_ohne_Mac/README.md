@@ -35,3 +35,4 @@ Klappt die Automation unter iOS 26 nicht: bezahlter Developer-Account (siehe ADR
 ## Log
 - 12.12.2026, 10:43: Erster Cloud-Build erfolgreich (Run 48959120695, ca. 1 Minute).
 - 12.12.2026: Erste Test-App per **Sideloadly** (Kabel, neue Apple-ID nur für dieses Gerät) installiert, läuft. Signatur läuft ca. am **19.12.2026** ab → bis dahin SideStore einrichten (Schritte 5–14).
+- 12.12.2026: **SideStore/VPN pausiert** auf Wunsch des Nutzers, bis die App „final“ ist. Bis dahin: alle 7 Tage per Kabel mit Sideloadly neu installieren (gleiche `.ipa`, gleiche Apple-ID; Daten bleiben erhalten). Ablaufdatum steht unter Einstellungen › Allgemein › VPN & Geräteverwaltung.
