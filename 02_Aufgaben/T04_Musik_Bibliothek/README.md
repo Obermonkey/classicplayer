@@ -13,14 +13,17 @@ Nur eigene Dateien im App-Ordner. Weg aufs iPhone:
 Formate: MP3, AAC/M4A, ALAC, WAV, AIFF, FLAC.
 
 ## Schritte
-1. [ ] Bibliothek: Ordner durchsuchen, Tags + Cover lesen, Ergebnis zwischenspeichern
-2. [ ] Menüs: Interpreten → Alben → Titel, Alben, Titel, Genres, Ordner, Zufällige Titel
-3. [ ] Wiedergabe-Engine (AVAudioEngine), lückenlos bei gleichem Format
-4. [ ] „Jetzt läuft“: Cover, Titel/Interpret/Album, „3 von 12“, Zeitleiste; Rad = Systemlautstärke, Mitte = Spulen-Modus
-5. [ ] Hintergrundwiedergabe, Sperrbildschirm-Steuerung (Vor/Zurück/Pause), Kopfhörer ab = Pause
-6. [ ] Einstellungen: Zufall, Wiederholen
+1. [x] Bibliothek: Ordner durchsuchen, Tags + Cover lesen, Ergebnis zwischenspeichern
+2. [x] Menüs: Interpreten → Alben → Titel, Alben, Titel, Genres, Ordner, Zufällige Titel
+3. [x] Wiedergabe-Engine (AVAudioEngine), lückenlos bei gleichem Format
+4. [x] „Jetzt läuft“: Cover, Titel/Interpret/Album, „3 von 12“, Zeitleiste; Rad = Systemlautstärke, Mitte = Spulen-Modus
+5. [x] Hintergrundwiedergabe, Sperrbildschirm-Steuerung (Vor/Zurück/Pause), Kopfhörer ab = Pause
+6. [x] Einstellungen: Zufall, Wiederholen
 7. [ ] Später in dieser Aufgabe: Cover Flow, Suchen, On-The-Go, Bewertung, Schnellsprung mit Buchstaben
 8. [ ] Später: Überblenden, Lautstärkeausgleich, EQ, Akzentfarbe aus Cover
 
 ## Fertig wenn
 Der Testordner aus `00_Eingang/` und eine FLAC-Datei spielen lückenlos, auch bei gesperrtem Bildschirm, und lassen sich vom Sperrbildschirm aus weiterschalten.
+
+## Log
+- 12.12.2026, 11:27: Version 0.2.0 gebaut (Cloud-Build grün, **auf dem Gerät noch nicht getestet**). Schritte 1–6 im Code umgesetzt: `Core/Library/` (Scan, Tags, Cover, Cache, Import), `Core/Playback/` (AVAudioEngine, lückenlos, Sperrbildschirm-Steuerung), `Core/AppModel.swift` (Menübaum wie R07), `Features/Musik/NowPlayingView.swift` (Rad = Systemlautstärke, Mitte = Spulen), Halten-Gesten im Rad. Wiedergabelisten = oberste Ordner.
