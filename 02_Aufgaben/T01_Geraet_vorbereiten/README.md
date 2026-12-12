@@ -1,5 +1,5 @@
 # T01: Gerät vorbereiten
-**Wer:** Nutzer · **Status:** in Arbeit
+**Wer:** Nutzer · **Status:** erledigt
 
 ## Ziel
 Das iPhone ist leer, hat iOS 26.6.1 (nicht updaten!), läuft ohne SIM/WLAN und ist bereit zum Sideloaden.
@@ -18,8 +18,8 @@ Das iPhone ist leer, hat iOS 26.6.1 (nicht updaten!), läuft ohne SIM/WLAN und i
 Das iPhone ist leer, verbunden und wird von der Apple-Geräte-App erkannt. iOS steht weiter auf 26.6.1.
 
 ## Ergebnis
-- Modellname: …
-- iOS-Build: …
+- Modellname: iPhone 13 mini
+- iOS: 26.6.1, automatische Updates aus (bestätigt 12.12.2026)
 
 ## Log
 - 12.12.2026: iPhone zurückgesetzt und neu eingerichtet, eigene neue Apple-ID nur für dieses Gerät. Entwicklermodus an, erste Test-App läuft. Offen: Modellname/iOS-Build eintragen, automatische Updates aus prüfen.

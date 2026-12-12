@@ -9,11 +9,12 @@ struct ScreenView: View {
     var body: some View {
         VStack(spacing: 0) {
             header
-            Divider().background(Color(white: 0.6))
+            Rectangle().fill(Color(white: 0.55)).frame(height: 1)
             content
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
         }
         .background(theme.screenBackground)
+        .overlay { overlays }
     }
 
     // MARK: Header: play state, title, battery (like the original)
@@ -21,13 +22,18 @@ struct ScreenView: View {
     private var header: some View {
         ZStack {
             Text(model.navigator.current.title)
-                .font(.system(size: 15, weight: .semibold))
+                .playerFont(15, .bold)
                 .lineLimit(1)
                 .padding(.horizontal, 44)
             HStack {
                 if model.engine.current != nil {
-                    Image(systemName: model.engine.isPlaying ? "play.fill" : "pause.fill")
-                        .font(.system(size: 12))
+                    Group {
+                        if model.engine.isPlaying {
+                            PlayIcon().frame(width: 9, height: 10)
+                        } else {
+                            PauseIcon().frame(width: 9, height: 10)
+                        }
+                    }
                 }
                 Spacer()
                 BatteryIndicator()
@@ -58,14 +64,36 @@ struct ScreenView: View {
             ImportView(model: model, theme: theme)
         case .screen(.about):
             AboutView(model: model, theme: theme)
+        case .screen(.coverFlow):
+            CoverFlowView(model: model, theme: theme)
+        case .screen(.search):
+            SearchView(model: model, theme: theme)
         case .message(let text):
             message(text)
         }
     }
 
+    @ViewBuilder
+    private var overlays: some View {
+        if let letter = model.jumpLetter {
+            Text(letter)
+                .playerFont(44, .bold)
+                .foregroundStyle(.white)
+                .frame(width: 76, height: 76)
+                .background(Color.black.opacity(0.65))
+        } else if let toast = model.toast {
+            Text(toast)
+                .playerFont(15, .bold)
+                .foregroundStyle(.white)
+                .padding(.horizontal, 14)
+                .padding(.vertical, 10)
+                .background(Color.black.opacity(0.7))
+        }
+    }
+
     private func message(_ text: String) -> some View {
         Text(text)
-            .font(.system(size: 17, weight: .medium))
+            .playerFont(17, .medium)
             .multilineTextAlignment(.center)
             .foregroundStyle(theme.screenText.opacity(0.6))
             .padding()
@@ -91,14 +119,19 @@ struct ScreenView: View {
     }
 
     private func row(_ item: MenuItem, selected: Bool) -> some View {
-        HStack {
+        HStack(spacing: 8) {
+            if let icon = item.icon {
+                Image(systemName: icon)
+                    .font(.system(size: 13))
+                    .frame(width: 18)
+            }
             Text(item.title)
-                .font(.system(size: 19, weight: .semibold))
+                .playerFont(18, .bold)
                 .lineLimit(1)
             Spacer()
             if item.showsArrow {
                 Image(systemName: "chevron.right")
-                    .font(.system(size: 14, weight: .bold))
+                    .font(.system(size: 13, weight: .heavy))
             }
         }
         .padding(.horizontal, 10)

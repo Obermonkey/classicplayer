@@ -9,7 +9,7 @@ struct AboutView: View {
         let library = model.library
         VStack(alignment: .leading, spacing: 6) {
             Text("ClassicPlayer")
-                .font(.system(size: 19, weight: .bold))
+                .playerFont(19, .bold)
             info("Titel", "\(library.tracks.count)")
             info("Alben", "\(library.albums(by: nil).count)")
             info("Interpreten", "\(library.artists.count)")
@@ -27,6 +27,6 @@ struct AboutView: View {
             Spacer()
             Text(value).fontWeight(.semibold)
         }
-        .font(.system(size: 16))
+        .playerFont(16, .regular)
     }
 }

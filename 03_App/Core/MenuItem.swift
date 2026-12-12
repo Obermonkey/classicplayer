@@ -5,6 +5,8 @@ enum ScreenKind {
     case nowPlaying
     case importMusic
     case about
+    case coverFlow
+    case search
 }
 
 /// One row in a menu. Submenus are built lazily, so lists always show the current library.
@@ -19,11 +21,21 @@ struct MenuItem: Identifiable {
     let id = UUID()
     let title: String
     let kind: Kind
+    /// Optional small symbol in front of the title (search results).
+    var icon: String? = nil
+    /// The track behind a song row, used for "add to On-The-Go".
+    var track: Track? = nil
 
     /// Rows that lead somewhere show an arrow, like the original.
     var showsArrow: Bool {
         if case .action = kind { return false }
         return true
+    }
+
+    func with(icon: String) -> MenuItem {
+        var copy = self
+        copy.icon = icon
+        return copy
     }
 
     static func submenu(_ title: String, _ make: @escaping () -> [MenuItem]) -> MenuItem {

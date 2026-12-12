@@ -16,8 +16,11 @@ struct ClickWheelView: View {
     @State private var holdFired = false
     @State private var holdTask: Task<Void, Never>?
 
-    private let tick = UISelectionFeedbackGenerator()
-    private let press = UIImpactFeedbackGenerator(style: .light)
+    /// Tick per step: a light impact at 0.7 is about 10 % stronger than the system
+    /// selection tick used before (user feedback 12.12.2026).
+    private let tick = UIImpactFeedbackGenerator(style: .light)
+    private let tickIntensity: CGFloat = 0.7
+    private let press = UIImpactFeedbackGenerator(style: .medium)
 
     /// Rotation (radians) above which a touch counts as scrolling, not as a press.
     private let pressTolerance = 0.15
@@ -46,18 +49,21 @@ struct ClickWheelView: View {
 
     private var labels: some View {
         let offset = diameter * 0.37
+        let iconHeight = diameter * 0.045
         return ZStack {
             Text("MENU")
-                .font(.system(size: diameter * 0.065, weight: .bold, design: .rounded))
+                .playerFont(diameter * 0.058, .bold)
                 .offset(y: -offset)
-            Image(systemName: "forward.end.fill")
+            SkipIcon(forward: true)
+                .frame(width: iconHeight * 2.1, height: iconHeight)
                 .offset(x: offset)
-            Image(systemName: "backward.end.fill")
+            SkipIcon(forward: false)
+                .frame(width: iconHeight * 2.1, height: iconHeight)
                 .offset(x: -offset)
-            Image(systemName: "playpause.fill")
+            PlayPauseIcon()
+                .frame(width: iconHeight * 1.9, height: iconHeight)
                 .offset(y: offset)
         }
-        .font(.system(size: diameter * 0.06))
         .foregroundStyle(theme.wheelLabel)
     }
 
@@ -126,12 +132,12 @@ struct ClickWheelView: View {
         let step = WheelGeometry.stepAngle
         while pendingRotation >= step {
             pendingRotation -= step
-            tick.selectionChanged()
+            tick.impactOccurred(intensity: tickIntensity)
             onEvent(.rotate(1))
         }
         while pendingRotation <= -step {
             pendingRotation += step
-            tick.selectionChanged()
+            tick.impactOccurred(intensity: tickIntensity)
             onEvent(.rotate(-1))
         }
     }

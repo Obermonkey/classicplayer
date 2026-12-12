@@ -10,7 +10,11 @@ final class AppModel {
         case volume
         /// Wheel moves the position marker in the track.
         case scrub
+        /// Wheel sets 0–5 stars.
+        case rating
     }
+
+    static let searchAlphabet: [String] = "ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789".map { String($0) }
 
     let library = MusicLibrary()
     let engine = PlaybackEngine()
@@ -23,8 +27,23 @@ final class AppModel {
     var showImporter = false
     var shuffleOn = UserDefaults.standard.bool(forKey: "shuffleOn")
 
+    /// Short message in the middle of the screen ("Zu On-The-Go hinzugefügt").
+    var toast: String?
+    /// Big letter shown while fast-scrolling a long list.
+    var jumpLetter: String?
+
+    var coverFlowIndex = 0
+    var searchQuery = ""
+    var searchLetterIndex = 0
+
+    var onTheGo: [String] = UserDefaults.standard.stringArray(forKey: "onTheGo") ?? []
+    var ratings: [String: Int] = (UserDefaults.standard.dictionary(forKey: "ratings") as? [String: Int]) ?? [:]
+
     @ObservationIgnored private var remote: RemoteControls?
     @ObservationIgnored private var scrubGeneration = 0
+    @ObservationIgnored private var toastGeneration = 0
+    @ObservationIgnored private var jumpGeneration = 0
+    @ObservationIgnored private var recentSteps: [Date] = []
 
     init() {
         if let raw = UserDefaults.standard.string(forKey: "repeatMode"),
@@ -52,7 +71,7 @@ final class AppModel {
 
     func musicMenu() -> [MenuItem] {
         [
-            .placeholder("Cover Flow"),
+            .screen("Cover Flow", .coverFlow),
             .submenu("Wiedergabelisten") { [unowned self] in self.playlistMenu() },
             .submenu("Interpreten") { [unowned self] in
                 self.library.artists.map { artist in
@@ -69,18 +88,32 @@ final class AppModel {
                 }
             },
             .submenu("Ordner") { [unowned self] in self.folderMenu("") },
-            .placeholder("Suchen"),
+            .screen("Suchen", .search),
         ]
     }
 
     /// Each top-level folder acts as a playlist (one folder per set on the USB stick).
     func playlistMenu() -> [MenuItem] {
+        let onTheGoItem = MenuItem.submenu("On-The-Go") { [unowned self] in self.onTheGoMenu() }
         let folders = library.subfolders(of: "").map { folder in
             MenuItem.submenu(folder.name) { [unowned self] in
                 self.trackItems(self.library.tracksRecursively(in: folder.path))
             }
         }
-        return folders + [.placeholder("On-The-Go")]
+        return [onTheGoItem] + folders
+    }
+
+    func onTheGoMenu() -> [MenuItem] {
+        let byID = Dictionary(library.tracks.map { ($0.id, $0) }, uniquingKeysWith: { a, _ in a })
+        let list = onTheGo.compactMap { byID[$0] }
+        guard !list.isEmpty else { return [] }
+        let clear = MenuItem.action("Wiedergabeliste löschen") { [unowned self] in
+            self.onTheGo = []
+            UserDefaults.standard.set(self.onTheGo, forKey: "onTheGo")
+            self.navigator.back()
+            self.showToast("On-The-Go gelöscht")
+        }
+        return trackItems(list) + [clear]
     }
 
     func artistMenu(_ artist: String) -> [MenuItem] {
@@ -105,8 +138,20 @@ final class AppModel {
 
     func trackItems(_ list: [Track]) -> [MenuItem] {
         list.enumerated().map { position, track in
-            MenuItem.action(track.title) { [unowned self] in self.play(list, at: position) }
+            var item = MenuItem.action(track.title) { [unowned self] in self.play(list, at: position) }
+            item.track = track
+            return item
         }
+    }
+
+    func searchResultItems() -> [MenuItem] {
+        let result = library.search(searchQuery)
+        let artists = result.artists.map { artist in
+            MenuItem.submenu(artist) { [unowned self] in self.artistMenu(artist) }.with(icon: "person.fill")
+        }
+        let albums = result.albums.map { albumItem($0, artist: nil).with(icon: "square.stack.fill") }
+        let songs = trackItems(result.tracks).map { $0.with(icon: "music.note") }
+        return artists + albums + songs
     }
 
     func extrasMenu() -> [MenuItem] {
@@ -136,7 +181,7 @@ final class AppModel {
             .action("Sperrbildschirm: \(remote?.style.label ?? "–")") { [unowned self] in
                 guard let remote = self.remote else { return }
                 let all = RemoteControls.Style.allCases
-                remote.style = all[(all.firstIndex(of: remote.style)! + 1) % all.count]
+                remote.style = all[((all.firstIndex(of: remote.style) ?? 0) + 1) % all.count]
                 self.navigator.replaceCurrentItems(self.settingsMenu())
             },
             .action("Bibliothek neu einlesen") { [unowned self] in
@@ -156,12 +201,12 @@ final class AppModel {
 
     private func cycleRepeat() {
         let all = PlaybackEngine.RepeatMode.allCases
-        let next = all[(all.firstIndex(of: engine.repeatMode)! + 1) % all.count]
+        let next = all[((all.firstIndex(of: engine.repeatMode) ?? 0) + 1) % all.count]
         engine.repeatMode = next
         UserDefaults.standard.set(next.rawValue, forKey: "repeatMode")
     }
 
-    // MARK: Playback
+    // MARK: Playback, On-The-Go, ratings
 
     func play(_ list: [Track], at position: Int) {
         engine.play(queue: list, startAt: position, shuffled: shuffleOn)
@@ -185,28 +230,65 @@ final class AppModel {
         navigator.push(title: "Jetzt läuft", content: .screen(.nowPlaying))
     }
 
+    func addToOnTheGo(_ track: Track) {
+        onTheGo.append(track.id)
+        UserDefaults.standard.set(onTheGo, forKey: "onTheGo")
+        showToast("Zu On-The-Go hinzugefügt")
+    }
+
+    func rating(of track: Track) -> Int { ratings[track.id] ?? 0 }
+
+    private func changeRating(by steps: Int) {
+        guard let track = engine.current else { return }
+        ratings[track.id] = min(max(rating(of: track) + steps, 0), 5)
+        UserDefaults.standard.set(ratings, forKey: "ratings")
+    }
+
+    func showToast(_ text: String) {
+        toast = text
+        toastGeneration += 1
+        let generation = toastGeneration
+        Task {
+            try? await Task.sleep(for: .milliseconds(1500))
+            if generation == self.toastGeneration { self.toast = nil }
+        }
+    }
+
     // MARK: Wheel input
 
     func handle(_ event: WheelEvent) {
+        if event == .hold(.menu) {
+            nowPlayingMode = .volume
+            jumpLetter = nil
+            navigator.backToRoot()
+            return
+        }
         switch navigator.current.screen {
         case .nowPlaying?:
             handleNowPlaying(event)
-            return
+        case .coverFlow?:
+            handleCoverFlow(event)
+        case .search?:
+            handleSearch(event)
         case .importMusic? where event == .press(.center):
             showImporter = true
-            return
         default:
-            break
+            handleList(event)
         }
+    }
+
+    private func handleList(_ event: WheelEvent) {
         switch event {
         case .rotate(let steps):
-            navigator.move(by: steps)
+            rotateList(by: steps)
         case .press(.center):
+            jumpLetter = nil
             navigator.select()
         case .press(.menu):
+            jumpLetter = nil
             navigator.back()
-        case .hold(.menu):
-            navigator.backToRoot()
+        case .hold(.center):
+            if let track = navigator.selectedItem?.track { addToOnTheGo(track) }
         default:
             handleTransport(event)
         }
@@ -215,26 +297,77 @@ final class AppModel {
     private func handleNowPlaying(_ event: WheelEvent) {
         switch event {
         case .rotate(let steps):
-            if nowPlayingMode == .volume {
+            switch nowPlayingMode {
+            case .volume:
                 volume.change(by: Float(steps) * 0.03)
                 lastVolumeChange = Date()
-            } else {
+            case .scrub:
                 scrubPosition = min(max(scrubPosition + Double(steps) * 2, 0), engine.duration)
                 scheduleScrubSeek()
+            case .rating:
+                changeRating(by: steps)
             }
         case .press(.center):
-            if nowPlayingMode == .volume {
+            // Like the original: each press shows the next control.
+            switch nowPlayingMode {
+            case .volume:
                 scrubPosition = engine.currentTime
                 nowPlayingMode = .scrub
-            } else {
+            case .scrub:
+                nowPlayingMode = .rating
+            case .rating:
                 nowPlayingMode = .volume
             }
+        case .hold(.center):
+            if let track = engine.current { addToOnTheGo(track) }
         case .press(.menu):
             nowPlayingMode = .volume
             navigator.back()
-        case .hold(.menu):
-            nowPlayingMode = .volume
-            navigator.backToRoot()
+        default:
+            handleTransport(event)
+        }
+    }
+
+    private func handleCoverFlow(_ event: WheelEvent) {
+        let albums = library.albumEntries
+        switch event {
+        case .rotate(let steps):
+            coverFlowIndex = min(max(coverFlowIndex + steps, 0), max(albums.count - 1, 0))
+        case .press(.next):
+            coverFlowIndex = min(coverFlowIndex + 1, max(albums.count - 1, 0))
+        case .press(.previous):
+            coverFlowIndex = max(coverFlowIndex - 1, 0)
+        case .press(.center):
+            guard albums.indices.contains(coverFlowIndex) else { return }
+            let album = albums[coverFlowIndex]
+            navigator.push(title: album.name,
+                           content: .list(trackItems(library.tracks(album: album.name, artist: nil))))
+        case .press(.menu):
+            navigator.back()
+        default:
+            handleTransport(event)
+        }
+    }
+
+    private func handleSearch(_ event: WheelEvent) {
+        let count = Self.searchAlphabet.count
+        switch event {
+        case .rotate(let steps):
+            searchLetterIndex = ((searchLetterIndex + steps) % count + count) % count
+        case .press(.center):
+            searchQuery += Self.searchAlphabet[searchLetterIndex]
+        case .press(.next):
+            searchQuery += " "
+        case .press(.previous):
+            if !searchQuery.isEmpty { searchQuery.removeLast() }
+        case .press(.menu):
+            // Like the original: MENU shows the result list; with an empty query it goes back.
+            let results = searchResultItems()
+            if results.isEmpty {
+                navigator.back()
+            } else {
+                navigator.push(title: "Suchergebnisse", content: .list(results))
+            }
         default:
             handleTransport(event)
         }
@@ -251,6 +384,50 @@ final class AppModel {
         case .hold(.playPause): engine.pause()
         default: break
         }
+    }
+
+    // MARK: Fast scroll by letter
+
+    /// Fast spinning in a long list switches to jumping by first letter, like the original.
+    private func rotateList(by steps: Int) {
+        let items = navigator.current.items
+        let now = Date()
+        recentSteps = recentSteps.filter { now.timeIntervalSince($0) < 0.35 } + [now]
+
+        if jumpLetter == nil, items.count >= 25, recentSteps.count >= 6,
+           let selected = navigator.selectedItem {
+            jumpLetter = Self.initial(of: selected.title)
+        }
+        guard let letter = jumpLetter else {
+            navigator.move(by: steps)
+            return
+        }
+        var letters: [String] = []
+        for item in items {
+            let l = Self.initial(of: item.title)
+            if letters.last != l, !letters.contains(l) { letters.append(l) }
+        }
+        let position = letters.firstIndex(of: letter) ?? 0
+        let target = letters[min(max(position + steps, 0), letters.count - 1)]
+        jumpLetter = target
+        if let index = items.firstIndex(where: { Self.initial(of: $0.title) == target }) {
+            navigator.setSelection(index)
+        }
+        jumpGeneration += 1
+        let generation = jumpGeneration
+        Task {
+            try? await Task.sleep(for: .milliseconds(800))
+            if generation == self.jumpGeneration {
+                self.jumpLetter = nil
+                self.recentSteps = []
+            }
+        }
+    }
+
+    static func initial(of title: String) -> String {
+        let folded = title.folding(options: [.caseInsensitive, .diacriticInsensitive], locale: nil)
+        guard let first = folded.uppercased().first, first.isLetter else { return "#" }
+        return String(first)
     }
 
     /// Seeks once the wheel rests for a moment, instead of on every tick.

@@ -5,20 +5,18 @@ import UIKit
 /// lock screen, Control Center, headphone buttons, Bluetooth remotes.
 @MainActor
 final class RemoteControls {
-    /// How much the lock screen shows (setting, T12).
+    /// How much the lock screen shows (setting, T12). An "off" level was dropped:
+    /// iOS still shows an empty player for any app that plays audio (test 12.12.2026).
     enum Style: String, CaseIterable {
-        /// System player without cover: title, artist, back/play/next.
+        /// System player without cover: title, artist, back/play/next. Default.
         case compact
         /// System player with large cover.
         case cover
-        /// Nothing: only the wallpaper. Headphone/Bluetooth buttons then do nothing either.
-        case off
 
         var label: String {
             switch self {
             case .compact: return "Kompakt"
             case .cover: return "Cover"
-            case .off: return "Aus"
             }
         }
     }
@@ -26,7 +24,6 @@ final class RemoteControls {
     var style: Style {
         didSet {
             UserDefaults.standard.set(style.rawValue, forKey: "lockScreenStyle")
-            setCommandsEnabled(style != .off)
             update()
         }
     }
@@ -41,16 +38,6 @@ final class RemoteControls {
         self.library = library
         self.style = Style(rawValue: UserDefaults.standard.string(forKey: "lockScreenStyle") ?? "") ?? .compact
         registerCommands()
-        setCommandsEnabled(style != .off)
-    }
-
-    private func setCommandsEnabled(_ enabled: Bool) {
-        let center = MPRemoteCommandCenter.shared()
-        for command in [center.playCommand, center.pauseCommand, center.togglePlayPauseCommand,
-                        center.nextTrackCommand, center.previousTrackCommand,
-                        center.changePlaybackPositionCommand] {
-            command.isEnabled = enabled
-        }
     }
 
     private func registerCommands() {
@@ -86,7 +73,7 @@ final class RemoteControls {
     /// Pushes the current track and state to the lock screen.
     func update() {
         let infoCenter = MPNowPlayingInfoCenter.default()
-        guard style != .off, let track = engine.current else {
+        guard let track = engine.current else {
             infoCenter.nowPlayingInfo = nil
             infoCenter.playbackState = .stopped
             return

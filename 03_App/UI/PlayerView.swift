@@ -14,9 +14,9 @@ struct PlayerView: View {
             VStack(spacing: 0) {
                 ScreenView(model: model, theme: theme)
                     .frame(height: geo.size.height * 0.44)
-                    .clipShape(RoundedRectangle(cornerRadius: 10, style: .continuous))
+                    .clipShape(Rectangle())
                     .overlay(
-                        RoundedRectangle(cornerRadius: 10, style: .continuous)
+                        Rectangle()
                             .stroke(Color.black.opacity(0.6), lineWidth: 2)
                     )
                     .padding(.horizontal, 18)

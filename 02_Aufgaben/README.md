@@ -3,7 +3,7 @@ Eine Aufgabe = ein Ordner. Jede `README.md` hat: **Ziel · Voraussetzungen · Sc
 
 | Nr. | Aufgabe | Wer | Hängt ab von | Status |
 |---|---|---|---|---|
-| T01 | Gerät vorbereiten | Nutzer | – | in Arbeit |
+| T01 | Gerät vorbereiten | Nutzer | – | erledigt |
 | T02 | Build-Pipeline ohne Mac | Claude + Nutzer | F1 | in Arbeit |
 | T03 | App-Grundgerüst | Claude | T02 | in Arbeit |
 | T04 | Musikbibliothek und Wiedergabe | Claude | T03 | in Arbeit |

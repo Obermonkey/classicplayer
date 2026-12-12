@@ -33,3 +33,4 @@ Entsperren führt direkt in den Player, und auf dem Sperrbildschirm sind Hinterg
   - **Cover**: wie bisher mit großem Cover
   - **Aus**: nichts auf dem Sperrbildschirm, nur das Hintergrundbild. Dann reagieren auch Kopfhörer-/Bluetooth-Tasten nicht.
 - Entscheidung über die Variante nach dem Test durch den Nutzer. Eigene Live-Aktivität nur, falls „Kompakt“ nicht reicht.
+- 12.12.2026: Test: „Aus“ zeigt trotzdem einen leeren Player (iOS blendet ihn für jede spielende App ein) → Stufe „Aus“ entfernt. Entscheidung des Nutzers: **Kompakt**. Verschieben nach oben ist durch iOS nicht möglich.

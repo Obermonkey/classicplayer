@@ -48,6 +48,18 @@ final class MenuNavigator {
         return true
     }
 
+    /// Jumps the highlight to a row (fast scroll by letter).
+    func setSelection(_ index: Int) {
+        let items = current.items
+        guard items.indices.contains(index) else { return }
+        stack[stack.count - 1].selection = index
+    }
+
+    var selectedItem: MenuItem? {
+        let page = current
+        return page.items.indices.contains(page.selection) ? page.items[page.selection] : nil
+    }
+
     /// Opens or runs the highlighted entry.
     func select() {
         let page = current

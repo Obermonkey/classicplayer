@@ -13,7 +13,16 @@ final class MusicLibrary {
         let path: String
     }
 
+    /// One entry per album, used by Cover Flow.
+    struct AlbumEntry: Identifiable {
+        var id: String { name + "\u{1F}" + artist }
+        let name: String
+        let artist: String
+        let cover: Track
+    }
+
     private(set) var tracks: [Track] = []
+    private(set) var albumEntries: [AlbumEntry] = []
     private(set) var isScanning = false
     private(set) var statusMessage: String?
 
@@ -30,6 +39,30 @@ final class MusicLibrary {
            let cached = try? JSONDecoder().decode([Track].self, from: data) {
             tracks = cached
         }
+        rebuildAlbums()
+    }
+
+    private func rebuildAlbums() {
+        var firstTrack: [String: Track] = [:]
+        for track in tracks {
+            if let existing = firstTrack[track.album], Self.albumOrder(existing, track) { continue }
+            firstTrack[track.album] = track
+        }
+        albumEntries = firstTrack.keys.sorted(by: Self.ordered).compactMap { name in
+            firstTrack[name].map { AlbumEntry(name: name, artist: $0.artist, cover: $0) }
+        }
+    }
+
+    /// Case- and accent-insensitive search over titles, artists and albums.
+    func search(_ query: String) -> (artists: [String], albums: [String], tracks: [Track]) {
+        let q = query.trimmingCharacters(in: .whitespaces)
+        guard !q.isEmpty else { return ([], [], []) }
+        func matches(_ s: String) -> Bool {
+            s.range(of: q, options: [.caseInsensitive, .diacriticInsensitive]) != nil
+        }
+        return (artists.filter(matches),
+                albums(by: nil).filter(matches),
+                allTracksSorted.filter { matches($0.title) })
     }
 
     // MARK: Scanning
@@ -50,6 +83,7 @@ final class MusicLibrary {
             }
         }
         tracks = result
+        rebuildAlbums()
         isScanning = false
         if let data = try? JSONEncoder().encode(result) {
             try? data.write(to: Self.cacheURL, options: .atomic)

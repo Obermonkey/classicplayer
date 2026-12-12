@@ -1,5 +1,5 @@
 # T10: DJ-/USB-Workflow
-**Wer:** Claude + Nutzer · **Status:** offen · **Grundlage:** R02 · **Blockiert durch:** F3 (Gerätemodelle), F4 (Formate)
+**Wer:** Claude + Nutzer · **Status:** offen · **Grundlage:** R02 · F3 + F4 beantwortet: alle CDJ-Arten (CDJ-3000, Standalone, Laptop-Controller), MP3-Ordner
 
 ## Ziel
 Das iPhone im DJ-Alltag sinnvoll nutzen, obwohl es **kein USB-Stick sein kann**.
