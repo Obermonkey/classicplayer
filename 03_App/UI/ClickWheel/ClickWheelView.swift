@@ -6,6 +6,8 @@ import UIKit
 struct ClickWheelView: View {
     let diameter: CGFloat
     let theme: PlayerTheme
+    var stepAngle: Double = WheelGeometry.stepAngle
+    var hapticIntensity: CGFloat = 0.7
     let onEvent: (WheelEvent) -> Void
 
     @State private var lastAngle: Double?
@@ -19,7 +21,6 @@ struct ClickWheelView: View {
     /// Tick per step: a light impact at 0.7 is about 10 % stronger than the system
     /// selection tick used before (user feedback 12.12.2026).
     private let tick = UIImpactFeedbackGenerator(style: .light)
-    private let tickIntensity: CGFloat = 0.7
     private let press = UIImpactFeedbackGenerator(style: .medium)
 
     /// Rotation (radians) above which a touch counts as scrolling, not as a press.
@@ -96,7 +97,7 @@ struct ClickWheelView: View {
                                   value.location.y - value.startLocation.y)
                 if !holdFired, totalRotation < pressTolerance, moved < 14,
                    let button = WheelGeometry.button(at: value.startLocation, diameter: diameter) {
-                    press.impactOccurred()
+                    if hapticIntensity > 0 { press.impactOccurred() }
                     onEvent(.press(button))
                 }
                 touchActive = false
@@ -119,7 +120,7 @@ struct ClickWheelView: View {
             try? await Task.sleep(for: .milliseconds(550))
             while !Task.isCancelled, touchActive, totalRotation < pressTolerance {
                 holdFired = true
-                press.impactOccurred()
+                if hapticIntensity > 0 { press.impactOccurred() }
                 onEvent(.hold(button))
                 // Only skip buttons repeat while held (fast forward / rewind).
                 guard button == .next || button == .previous else { break }
@@ -129,15 +130,15 @@ struct ClickWheelView: View {
     }
 
     private func emitSteps() {
-        let step = WheelGeometry.stepAngle
+        let step = stepAngle
         while pendingRotation >= step {
             pendingRotation -= step
-            tick.impactOccurred(intensity: tickIntensity)
+            if hapticIntensity > 0 { tick.impactOccurred(intensity: hapticIntensity) }
             onEvent(.rotate(1))
         }
         while pendingRotation <= -step {
             pendingRotation += step
-            tick.impactOccurred(intensity: tickIntensity)
+            if hapticIntensity > 0 { tick.impactOccurred(intensity: hapticIntensity) }
             onEvent(.rotate(-1))
         }
     }

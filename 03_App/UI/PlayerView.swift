@@ -27,7 +27,9 @@ struct PlayerView: View {
                     .shadow(color: .white.opacity(0.25), radius: 0, y: 1)
                     .padding(.top, 22)
                 Spacer(minLength: 12)
-                ClickWheelView(diameter: wheelDiameter, theme: theme) { event in
+                ClickWheelView(diameter: wheelDiameter, theme: theme,
+                               stepAngle: model.wheelSpeed.stepAngle,
+                               hapticIntensity: model.wheelHaptics.intensity) { event in
                     model.handle(event)
                 }
                 Spacer(minLength: 12)

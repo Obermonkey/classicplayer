@@ -32,12 +32,16 @@ struct ScreenView: View {
                 message(model.library.isScanning ? "Musik wird eingelesen …" : "Keine Einträge")
             } else if showsPreview {
                 // Main menu and music menu: list on the left, slowly moving covers on the right.
-                HStack(spacing: 0) {
-                    MenuListView(items: items, selection: page.selection, pageID: page.id, theme: theme)
-                        .frame(maxWidth: .infinity)
-                    CoverSlideshow(model: model)
-                        .frame(maxWidth: .infinity, maxHeight: .infinity)
-                        .clipped()
+                GeometryReader { geo in
+                    // Cover takes at most 45 % so the list stays readable.
+                    let coverWidth = (geo.size.width * 0.45).rounded()
+                    HStack(spacing: 0) {
+                        MenuListView(items: items, selection: page.selection, pageID: page.id, theme: theme)
+                            .frame(width: geo.size.width - coverWidth)
+                        CoverSlideshow(model: model)
+                            .frame(width: coverWidth, height: geo.size.height)
+                            .clipped()
+                    }
                 }
             } else {
                 MenuListView(items: items, selection: page.selection, pageID: page.id, theme: theme)

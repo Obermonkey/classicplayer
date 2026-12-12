@@ -41,6 +41,9 @@ final class AppModel {
     var ratings: [String: Int] = (UserDefaults.standard.dictionary(forKey: "ratings") as? [String: Int]) ?? [:]
 
     /// "Farben passend zum Cover": highlight color taken from the current cover.
+    var wheelSpeed = WheelSpeed(rawValue: UserDefaults.standard.integer(forKey: "wheelSpeed")) ?? .normal
+    var wheelHaptics = WheelHaptics(rawValue: UserDefaults.standard.integer(forKey: "wheelHaptics")) ?? .normal
+    @ObservationIgnored let click = ClickSound(level: ClickSound.Level(rawValue: UserDefaults.standard.integer(forKey: "clickSound")) ?? .off)
     var coverColorsOn = UserDefaults.standard.bool(forKey: "coverColors")
     var accentColor: Color?
 
@@ -235,6 +238,25 @@ final class AppModel {
                 self.updateAccent()
                 self.navigator.replaceCurrentItems(self.settingsMenu())
             },
+            .action("Rad-Tempo: \(wheelSpeed.label)") { [unowned self] in
+                let all = WheelSpeed.allCases
+                self.wheelSpeed = all[(self.wheelSpeed.rawValue + 1) % all.count]
+                UserDefaults.standard.set(self.wheelSpeed.rawValue, forKey: "wheelSpeed")
+                self.navigator.replaceCurrentItems(self.settingsMenu())
+            },
+            .action("Haptik: \(wheelHaptics.label)") { [unowned self] in
+                let all = WheelHaptics.allCases
+                self.wheelHaptics = all[(self.wheelHaptics.rawValue + 1) % all.count]
+                UserDefaults.standard.set(self.wheelHaptics.rawValue, forKey: "wheelHaptics")
+                self.navigator.replaceCurrentItems(self.settingsMenu())
+            },
+            .action("Klickton: \(click.level.label)") { [unowned self] in
+                let all = ClickSound.Level.allCases
+                self.click.level = all[(self.click.level.rawValue + 1) % all.count]
+                UserDefaults.standard.set(self.click.level.rawValue, forKey: "clickSound")
+                self.click.play()
+                self.navigator.replaceCurrentItems(self.settingsMenu())
+            },
             .action("Sperrbildschirm: \(remote?.style.label ?? "–")") { [unowned self] in
                 guard let remote = self.remote else { return }
                 let all = RemoteControls.Style.allCases
@@ -330,6 +352,10 @@ final class AppModel {
     // MARK: Wheel input
 
     func handle(_ event: WheelEvent) {
+        switch event {
+        case .rotate, .press: click.play()
+        case .hold: break
+        }
         if event == .hold(.menu) {
             nowPlayingMode = .volume
             jumpLetter = nil

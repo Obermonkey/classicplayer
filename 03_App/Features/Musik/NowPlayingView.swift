@@ -90,9 +90,7 @@ struct NowPlayingView: View {
                 .playerFont(13, .bold)
                 .foregroundStyle(Color(white: 0.25))
                 .lineLimit(1)
-            if model.rating(of: track) > 0 || model.nowPlayingMode == .rating {
-                stars(model.rating(of: track))
-            }
+            stars(model.rating(of: track))
             HStack(spacing: 6) {
                 Text("\(model.engine.index + 1) von \(model.engine.queue.count)")
                     .playerFont(12, .bold)
@@ -112,12 +110,8 @@ struct NowPlayingView: View {
     private func stars(_ value: Int) -> some View {
         HStack(spacing: 2) {
             ForEach(1...5, id: \.self) { i in
-                if i <= value {
-                    Image(systemName: "star.fill").font(.system(size: 11))
-                } else {
-                    Circle().frame(width: 3, height: 3).frame(width: 11, height: 11)
-                        .opacity(model.nowPlayingMode == .rating ? 1 : 0)
-                }
+                Image(systemName: i <= value ? "star.fill" : "star")
+                    .font(.system(size: 11))
             }
         }
         .foregroundStyle(Color(white: 0.3))
