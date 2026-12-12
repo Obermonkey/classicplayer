@@ -55,3 +55,10 @@ Täglich statt alle 7 Tage, damit eine Woche Puffer bleibt, wenn ein Lauf scheit
 - https://redlib.ssps.io/r/sideloaded/comments/1izpwo2/automatic_sidestore_refresh
 - https://github.com/SideStore/SideStore/issues/1237
 - https://www.idownloadblog.com/?p=899674
+
+## Nachtrag 12.12.2026: LocalDevVPN im deutschen App Store nicht auffindbar
+- Test des Nutzers: Die Suche nach „LocalDevVPN“ findet die App weder am PC noch am iPhone (deutscher Store). Eine Store-Seite existiert in anderen Ländern (z. B. Vietnam, id6755608044).
+- Ersatz: **WireGuard** (offizielle App, im deutschen Store vorhanden) mit der WireGuard-Konfigurationsdatei von **sidestore.io**. Das war der frühere offizielle Weg von SideStore. Einschränkung: funktioniert nur im WLAN (für uns kein Problem, siehe ADR-0005). **Unsicher:** ob aktuelle SideStore-Versionen unter iOS 26 damit noch erneuern → testen.
+- Selbst signiertes LocalDevVPN geht nicht: VPN-Apps brauchen eine Berechtigung (Network Extension), die eine kostenlose Apple-ID nicht bekommt.
+- Weitere Rückfälle: Land der Wegwerf-Apple-ID ändern (Nutzerentscheidung) oder bezahlter Developer-Account (ADR-0005, Folgen).
+- Quellen: https://www.idownloadblog.com/?p=1004890 · https://github.com/Spidy123222/SideStore/blob/develop/README.md · https://sspai.com/post/103368 · https://apps.apple.com/us/app/wireguard/id1441195209
