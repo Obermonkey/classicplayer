@@ -24,3 +24,12 @@
 
 ## Fertig wenn
 Entsperren führt direkt in den Player, und auf dem Sperrbildschirm sind Hintergrund und „Jetzt läuft“ im Player-Look.
+
+## Log
+- 12.12.2026: Test des Nutzers: Die iOS-Anzeige „Jetzt läuft“ zeigt mit Cover ein großes Bild und verdeckt das Hintergrundbild (Nutzer hat ein eigenes Hintergrundbild im Player-Look mit Display oben gesetzt). Wunsch: nur Titel + Vor/Zurück im Display-Bereich des Hintergrunds, sonst Anzeige ganz aus.
+- Einschätzung: **Keine App kann eine Anzeige frei auf dem Sperrbildschirm platzieren.** Widgets sitzen in festen Plätzen (unter der Uhr), Live-Aktivitäten unten, beide werden von iOS angeordnet. Passgenau über dem gemalten Display geht nicht.
+- Umgesetzt (Build 11:43, **am Gerät zu testen**): Einstellungen › „Sperrbildschirm“ mit drei Stufen:
+  - **Kompakt** (Standard): iOS-Steuerung ohne Cover → Titel, Interpret, Zurück/Play/Vor, wenig Fläche
+  - **Cover**: wie bisher mit großem Cover
+  - **Aus**: nichts auf dem Sperrbildschirm, nur das Hintergrundbild. Dann reagieren auch Kopfhörer-/Bluetooth-Tasten nicht.
+- Entscheidung über die Variante nach dem Test durch den Nutzer. Eigene Live-Aktivität nur, falls „Kompakt“ nicht reicht.
