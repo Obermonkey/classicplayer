@@ -42,3 +42,5 @@ Alle Menüs und Wiedergabe lassen sich ohne Tippen ins Display bedienen.
   - Neue Einstellungen: **Rad-Tempo** (Normal 15° / Schnell 11,25° / Langsam 20° pro Schritt), **Haptik** (Normal / Stark / Aus), **Klickton** (Aus / Leise / Laut; eigener, im Code erzeugter Ton, `UI/ClickWheel/ClickSound.swift`)
 - Rückmeldung zu 0.5.2: Display-Größe passt, Klickton passt.
 - 12.12.2026, 13:14: Version 0.5.3 (grün, **am Gerät zu testen**): Cover-Vorschau im Hauptmenü 52 % der Breite; Cover in „Jetzt läuft“ samt Spiegelung um 9° um die senkrechte Achse gekippt (rechte Kante nach hinten, `NowPlayingView.coverTilt`).
+- Rückmeldung zu 0.5.3: Kipprichtung und 9° passen. Spiegelung soll wie auf einer ebenen, waagerechten Spiegelfläche wirken, Cover nach unten minimal ausbleichen.
+- 12.12.2026, 13:27 (0.6.0): Cover und Spiegelung werden jetzt mit einer gemeinsamen perspektivischen Projektion gezeichnet (Augenhöhe bei 30 % der Coverhöhe). Die Spiegelung hängt an der schrägen Unterkante und läuft zum selben Fluchtpunkt zusammen wie das Cover. Cover blasst im unteren Drittel leicht aus.
