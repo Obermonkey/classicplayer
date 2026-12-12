@@ -33,8 +33,8 @@ struct ScreenView: View {
             } else if showsPreview {
                 // Main menu and music menu: list on the left, slowly moving covers on the right.
                 GeometryReader { geo in
-                    // Cover takes at most 45 % so the list stays readable.
-                    let coverWidth = (geo.size.width * 0.45).rounded()
+                    // Cover takes 52 % (user feedback 12.12.2026), the list stays readable.
+                    let coverWidth = (geo.size.width * 0.52).rounded()
                     HStack(spacing: 0) {
                         MenuListView(items: items, selection: page.selection, pageID: page.id, theme: theme)
                             .frame(width: geo.size.width - coverWidth)

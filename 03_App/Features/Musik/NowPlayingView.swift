@@ -16,7 +16,11 @@ struct NowPlayingView: View {
                 let cover = min(geo.size.height * 0.56, geo.size.width * 0.42)
                 VStack(spacing: 0) {
                     HStack(alignment: .top, spacing: 12) {
+                        // Slightly turned about the vertical axis (right edge further back),
+                        // cover and reflection together, for a three-dimensional look.
                         coverWithReflection(size: cover)
+                            .rotation3DEffect(.degrees(Self.coverTilt), axis: (x: 0, y: 1, z: 0),
+                                              anchor: .leading, perspective: 0.5)
                         info(track)
                             .padding(.top, cover * 0.12)
                     }
@@ -141,6 +145,9 @@ struct NowPlayingView: View {
             .monospacedDigit()
         }
     }
+
+    /// Tilt of the cover in degrees (user feedback: 7–10°).
+    static let coverTilt: Double = 9
 
     static func format(_ seconds: Double) -> String {
         guard seconds.isFinite else { return "0:00" }
