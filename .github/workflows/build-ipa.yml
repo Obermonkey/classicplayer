@@ -3,6 +3,8 @@ name: Build IPA
 on:
   push:
     branches: [main]
+    # Nur bei Änderungen am Code bauen, nicht bei reinen Doku-Änderungen.
+    paths: ["03_App/**", ".github/workflows/**"]
   workflow_dispatch:
 jobs:
   build:
