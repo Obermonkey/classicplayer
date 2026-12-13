@@ -128,9 +128,39 @@ final class PlaybackEngine {
             q.insert(chosen, at: 0)
             first = 0
         }
+        // Titles marked "Als Nächstes" stay: they follow the chosen title, then the new list.
+        let pending = upNextEnd > index + 1 && upNextEnd <= queue.count
+            ? Array(queue[(index + 1)..<upNextEnd]) : []
+        q.insert(contentsOf: pending, at: first + 1)
+        upNextEnd = first + 1 + pending.count
         queue = q
         queueVersion += 1
         startTrack(at: first, playing: true, from: bookmarkStart(first))
+    }
+
+    // MARK: Als Nächstes
+
+    /// End (exclusive) of the titles marked "Als Nächstes" behind the current one.
+    @ObservationIgnored private var upNextEnd = 0
+
+    /// Plays the track after the current one; several marked tracks line up in order.
+    func playNext(_ track: Track) {
+        guard current != nil else {
+            play(queue: [track], startAt: 0, shuffled: false)
+            return
+        }
+        let position = min(max(upNextEnd, index + 1), queue.count)
+        queue.insert(track, at: position)
+        upNextEnd = position + 1
+        queueVersion += 1
+        if fading {
+            // The next title is already fading in; nothing scheduled to replace.
+        } else if deck.prepared != nil {
+            // The old next title was already scheduled (last seconds): schedule again.
+            startTrack(at: index, playing: isPlaying, from: currentTime)
+            return
+        }
+        onChange?()
     }
 
     func togglePlayPause() {
@@ -225,7 +255,7 @@ final class PlaybackEngine {
             d.timelineOffset = 0
             currentTime = Double(startFrame) / rate
             schedule(f, on: active, from: startFrame, index: newIndex)
-            prepareNext()
+            prepareTried = false
             updateGain()
             measureIfNeeded(queue[newIndex])
             if playing {
@@ -269,7 +299,14 @@ final class PlaybackEngine {
     }
 
     /// Gapless: schedules the following track right behind the current one on the same deck.
+    /// Gapless: the following track is scheduled only in the last seconds of the current one,
+    /// so "Als Nächstes" can still change what comes next until then.
+    @ObservationIgnored private var prepareTried = false
+    static let prepareLeadTime: Double = 15
+
     private func prepareNext() {
+        guard !prepareTried else { return }
+        prepareTried = true
         guard crossfadeSeconds == 0,
               let n = upcomingIndex,
               let f = try? AVAudioFile(forReading: queue[n].url),
@@ -291,7 +328,7 @@ final class PlaybackEngine {
             index = next.index
             duration = Double(next.file.length) / next.file.processingFormat.sampleRate
             currentTime = 0
-            prepareNext()
+            prepareTried = false
             updateGain()
             onChange?()
         } else if repeatMode == .one {
@@ -554,6 +591,9 @@ final class PlaybackEngine {
               let playerTime = d.player.playerTime(forNodeTime: nodeTime) else { return }
         let frames = playerTime.sampleTime - d.timelineOffset + d.segmentStart
         currentTime = min(max(Double(frames) / f.processingFormat.sampleRate, 0), duration)
+        if crossfadeSeconds == 0, d.prepared == nil, duration - currentTime <= Self.prepareLeadTime {
+            prepareNext()
+        }
         if crossfadeSeconds > 0, !fading, duration > crossfadeSeconds * 2,
            duration - currentTime <= crossfadeSeconds {
             beginCrossfade()

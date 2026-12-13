@@ -512,6 +512,24 @@ final class AppModel {
         navigator.push(title: "Jetzt läuft", content: .screen(.nowPlaying))
     }
 
+    /// Holding the center on a title opens a short choice (like the later original firmware).
+    func showTrackOptions(_ track: Track) {
+        navigator.push(title: track.title, content: .list([
+            .action("Als Nächstes abspielen") { [unowned self] in
+                self.engine.playNext(track)
+                self.navigator.back()
+                self.showToast("Wird als Nächstes gespielt")
+            },
+            .action("Zu On-The-Go hinzufügen") { [unowned self] in
+                self.navigator.back()
+                self.addToOnTheGo(track)
+            },
+            .action("Abbrechen") { [unowned self] in
+                self.navigator.back()
+            },
+        ]))
+    }
+
     func addToOnTheGo(_ track: Track) {
         onTheGo.append(track.id)
         UserDefaults.standard.set(onTheGo, forKey: "onTheGo")
@@ -647,7 +665,7 @@ final class AppModel {
             jumpLetter = nil
             navigator.back()
         case .hold(.center):
-            if let track = navigator.selectedItem?.track { addToOnTheGo(track) } else { navigator.selectedItem?.onHold?() }
+            if let track = navigator.selectedItem?.track { showTrackOptions(track) } else { navigator.selectedItem?.onHold?() }
         default:
             handleTransport(event)
         }
