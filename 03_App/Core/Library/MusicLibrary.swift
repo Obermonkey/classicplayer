@@ -76,10 +76,41 @@ final class MusicLibrary {
 
     // MARK: Scanning
 
+    /// Called whenever the app comes to the front (every unlock). Battery: skips the full
+    /// walk through all files if neither the music folder nor its direct subfolders changed
+    /// (copying files in changes them) and the last scan is less than 30 minutes old.
+    func scanIfChanged() async {
+        let fingerprint = await Task.detached(priority: .utility) { Self.folderFingerprint() }.value
+        if fingerprint == lastFingerprint, Date().timeIntervalSince(lastScan) < 30 * 60 { return }
+        await scan()
+    }
+
+    @ObservationIgnored private var lastFingerprint = ""
+    @ObservationIgnored private var lastScan = Date.distantPast
+
+    nonisolated static func folderFingerprint() -> String {
+        let fm = FileManager.default
+        let root = MusicStorage.root
+        let keys: [URLResourceKey] = [.contentModificationDateKey, .isDirectoryKey]
+        var parts: [String] = []
+        if let d = try? root.resourceValues(forKeys: [.contentModificationDateKey]).contentModificationDate {
+            parts.append("\(d.timeIntervalSince1970)")
+        }
+        let children = (try? fm.contentsOfDirectory(at: root, includingPropertiesForKeys: keys,
+                                                     options: [.skipsHiddenFiles])) ?? []
+        for child in children.sorted(by: { $0.path < $1.path }) {
+            let values = try? child.resourceValues(forKeys: Set(keys))
+            parts.append(child.lastPathComponent + "\(values?.contentModificationDate?.timeIntervalSince1970 ?? 0)")
+        }
+        return parts.joined(separator: "|")
+    }
+
     /// Re-reads the folder. Unchanged files are taken from the cache, so this is fast.
     func scan() async {
         guard !isScanning else { return }
         isScanning = true
+        lastFingerprint = await Task.detached(priority: .utility) { Self.folderFingerprint() }.value
+        lastScan = Date()
         let previous = Dictionary(tracks.map { ($0.id, $0) }, uniquingKeysWith: { a, _ in a })
         let files = await Task.detached { Self.listAudioFiles() }.value
         var result: [Track] = []

@@ -7,6 +7,7 @@ import SwiftUI
 struct DisplayWindow<Content: View>: View {
     let screenSize: CGSize
     let theme: PlayerTheme
+    let light: LightSource
     @ViewBuilder let content: Content
 
     /// Black glass border around the LCD.
@@ -66,16 +67,8 @@ struct DisplayWindow<Content: View>: View {
                 .overlay(innerShadow)
                 .padding(Self.inset)
 
-            // Glass sheen over border and LCD.
-            RoundedRectangle(cornerRadius: glassRadius, style: .continuous)
-                .fill(LinearGradient(
-                    stops: [
-                        .init(color: .white.opacity(0.10), location: 0.0),
-                        .init(color: .white.opacity(0.04), location: 0.42),
-                        .init(color: .white.opacity(0.0), location: 0.43),
-                        .init(color: .white.opacity(0.0), location: 1.0),
-                    ],
-                    startPoint: .topLeading, endPoint: .bottomTrailing))
+            // Glass sheen over border and LCD (follows the light when tilting).
+            GlassSheen(cornerRadius: glassRadius, light: light)
                 .padding(Self.bevel)
                 .allowsHitTesting(false)
         }
@@ -93,5 +86,26 @@ struct DisplayWindow<Content: View>: View {
             .offset(x: 0.5, y: 1.5)
             .clipShape(shape)
             .allowsHitTesting(false)
+    }
+}
+
+/// Faint reflection on the display glass with a soft edge halfway across.
+/// Its own view so that only this layer redraws when the light moves.
+private struct GlassSheen: View {
+    let cornerRadius: CGFloat
+    let light: LightSource
+
+    var body: some View {
+        let strength = light.intensity
+        let points = light.gradientPoints(base: CGVector(dx: -1, dy: -1), amount: 0.25)
+        RoundedRectangle(cornerRadius: cornerRadius, style: .continuous)
+            .fill(LinearGradient(
+                stops: [
+                    .init(color: .white.opacity(0.10 * strength), location: 0.0),
+                    .init(color: .white.opacity(0.04 * strength), location: 0.42),
+                    .init(color: .white.opacity(0.0), location: 0.43),
+                    .init(color: .white.opacity(0.0), location: 1.0),
+                ],
+                startPoint: points.start, endPoint: points.end))
     }
 }

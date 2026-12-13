@@ -21,6 +21,7 @@ final class AppModel {
     let engine = PlaybackEngine()
     let volume = SystemVolume()
     let output = AudioOutput()
+    let light = LightSource()
     let navigator = MenuNavigator(rootTitle: "MyPod", items: [])
 
     var nowPlayingMode: NowPlayingMode = .volume
@@ -103,6 +104,8 @@ final class AppModel {
     // MARK: Resume where we left off
 
     @ObservationIgnored private var saveTimer: Timer?
+    /// False while the screen is off or the app is in the background (no animations then).
+    @ObservationIgnored private(set) var sceneActive = true
     @ObservationIgnored private var savedQueueVersion = -1
 
     private static var queueURL: URL {
@@ -113,6 +116,9 @@ final class AppModel {
 
     /// Called by the view when the app comes to the front or goes away.
     func sceneChanged(active: Bool) {
+        sceneActive = active
+        engine.setBackground(!active)
+        light.setActive(active)
         if active {
             engine.appBecameActive()
         } else {
@@ -413,6 +419,10 @@ final class AppModel {
             .action("Position merken: \(engine.bookmarksOn ? "Lange Titel" : "Aus")") { [unowned self] in
                 self.engine.bookmarksOn.toggle()
                 UserDefaults.standard.set(self.engine.bookmarksOn, forKey: "bookmarksOn")
+                self.navigator.replaceCurrentItems(self.settingsMenu())
+            },
+            .action("Lichteffekt: \(light.enabled ? "Ein" : "Aus")") { [unowned self] in
+                self.light.setEnabled(!self.light.enabled)
                 self.navigator.replaceCurrentItems(self.settingsMenu())
             },
             .action("Gehäuse: \(bodyVariant.label)") { [unowned self] in

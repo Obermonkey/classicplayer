@@ -101,7 +101,8 @@ struct VoiceRecorderView: View {
     let recorder: VoiceMemoRecorder
 
     var body: some View {
-        TimelineView(.periodic(from: .now, by: 0.2)) { _ in
+        // Battery: only ticks while recording.
+        TimelineView(.animation(minimumInterval: 0.2, paused: recorder.state != .recording)) { _ in
             VStack(spacing: 10) {
                 Circle()
                     .fill(recorder.state == .recording ? Color(red: 0.85, green: 0.1, blue: 0.1) : Color(white: 0.7))

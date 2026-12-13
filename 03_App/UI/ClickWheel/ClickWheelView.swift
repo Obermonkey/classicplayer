@@ -6,6 +6,7 @@ import UIKit
 struct ClickWheelView: View {
     let diameter: CGFloat
     let theme: PlayerTheme
+    let light: LightSource
     var stepAngle: Double = WheelGeometry.stepAngle
     var hapticIntensity: CGFloat = 0.7
     let onEvent: (WheelEvent) -> Void
@@ -45,14 +46,10 @@ struct ClickWheelView: View {
             Circle()
                 .fill(theme.wheel)
                 .overlay(
-                    Circle().fill(RadialGradient(colors: [.white.opacity(0.07), .clear],
-                                                 center: UnitPoint(x: 0.35, y: 0.25),
-                                                 startRadius: 0, endRadius: diameter * 0.6))
+                    WheelSheen(diameter: diameter, light: light)
                 )
                 .overlay(
-                    Circle().strokeBorder(LinearGradient(colors: [.white.opacity(0.35), .clear, .black.opacity(0.35)],
-                                                         startPoint: .top, endPoint: .bottom),
-                                          lineWidth: 1.5)
+                    RimLight(light: light, highlight: 0.35, shadow: 0.35, lineWidth: 1.5)
                 )
                 .frame(width: diameter, height: diameter)
 
@@ -65,9 +62,7 @@ struct ClickWheelView: View {
             Circle()
                 .fill(pressedButton == .center ? theme.centerPressed : theme.center)
                 .overlay(
-                    Circle().strokeBorder(LinearGradient(colors: [.white.opacity(0.45), .clear, .black.opacity(0.30)],
-                                                         startPoint: .top, endPoint: .bottom),
-                                          lineWidth: 1.2)
+                    RimLight(light: light, highlight: 0.45, shadow: 0.30, lineWidth: 1.2)
                 )
                 .frame(width: centerDiameter, height: centerDiameter)
                 .scaleEffect(pressedButton == .center ? 0.985 : 1)
@@ -172,5 +167,36 @@ struct ClickWheelView: View {
             if hapticIntensity > 0 { tick.impactOccurred(intensity: hapticIntensity) }
             onEvent(.rotate(-1))
         }
+    }
+}
+
+/// Rounded rim of wheel or center button: light on the side facing the light, shadow opposite.
+/// Own view so only the thin rim redraws when the light moves.
+private struct RimLight: View {
+    let light: LightSource
+    let highlight: Double
+    let shadow: Double
+    let lineWidth: CGFloat
+
+    var body: some View {
+        let points = light.gradientPoints(base: CGVector(dx: 0, dy: -1), amount: 0.3)
+        Circle().strokeBorder(
+            LinearGradient(colors: [.white.opacity(highlight * light.intensity), .clear,
+                                    .black.opacity(shadow)],
+                           startPoint: points.start, endPoint: points.end),
+            lineWidth: lineWidth)
+    }
+}
+
+/// Soft matte sheen on the wheel surface, drifting slightly with the light.
+private struct WheelSheen: View {
+    let diameter: CGFloat
+    let light: LightSource
+
+    var body: some View {
+        Circle().fill(RadialGradient(colors: [.white.opacity(0.07 * light.intensity), .clear],
+                                     center: UnitPoint(x: 0.35 + light.tiltX * 0.08,
+                                                       y: 0.25 + light.tiltY * 0.08),
+                                     startRadius: 0, endRadius: diameter * 0.6))
     }
 }

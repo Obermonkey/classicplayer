@@ -337,7 +337,8 @@ struct CoverSlideshow: View {
         }
         .task {
             while !Task.isCancelled {
-                await showNext()
+                // Battery: no new covers while the screen is off or the app is in the background.
+                if model.sceneActive { await showNext() }
                 try? await Task.sleep(for: .seconds(7))
             }
         }

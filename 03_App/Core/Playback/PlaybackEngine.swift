@@ -107,7 +107,7 @@ final class PlaybackEngine {
         measuring.insert(track.id)
         let url = track.url
         Task {
-            let gain = await Task.detached { LoudnessCache.measureGain(url: url) }.value
+            let gain = await Task.detached(priority: .utility) { LoudnessCache.measureGain(url: url) }.value
             self.measuring.remove(track.id)
             self.gains[track.id] = gain
             LoudnessCache.save(self.gains)
@@ -143,6 +143,7 @@ final class PlaybackEngine {
         isPlaying = false
         stopTimer()
         onChange?()
+        scheduleIdleStop()
     }
 
     func resume() {
@@ -158,6 +159,7 @@ final class PlaybackEngine {
             deck.player.play()
             if fading { decks[1 - active].player.play() }
             isPlaying = true
+            idleGeneration += 1
             startTimer()
             onChange?()
         } catch {
@@ -229,10 +231,12 @@ final class PlaybackEngine {
             if playing {
                 d.player.play()
                 isPlaying = true
+                idleGeneration += 1
                 startTimer()
             } else {
                 isPlaying = false
                 stopTimer()
+                scheduleIdleStop()
             }
             onChange?()
         } catch {
@@ -360,6 +364,7 @@ final class PlaybackEngine {
         currentTime = 0
         stopTimer()
         onChange?()
+        scheduleIdleStop()
     }
 
     // MARK: Engine and session
@@ -502,9 +507,37 @@ final class PlaybackEngine {
 
     // MARK: Time
 
+    /// Screen off or app in the background: nobody sees the time, so tick only once a second
+    /// (still enough for crossfade and lock screen).
+    @ObservationIgnored private var inBackground = false
+
+    func setBackground(_ background: Bool) {
+        guard background != inBackground else { return }
+        inBackground = background
+        if timer != nil {
+            stopTimer()
+            startTimer()
+        }
+    }
+
+    /// Battery: while paused the audio hardware would keep running. After a minute of pause
+    /// the engine is stopped; play starts it again at the same position (resume() handles it).
+    @ObservationIgnored private var idleGeneration = 0
+
+    private func scheduleIdleStop() {
+        idleGeneration += 1
+        let generation = idleGeneration
+        Task {
+            try? await Task.sleep(for: .seconds(60))
+            guard generation == self.idleGeneration, !self.isPlaying, !self.fading,
+                  self.engine.isRunning else { return }
+            self.engine.stop()
+        }
+    }
+
     private func startTimer() {
         guard timer == nil else { return }
-        timer = Timer.scheduledTimer(withTimeInterval: 0.25, repeats: true) { [weak self] _ in
+        timer = Timer.scheduledTimer(withTimeInterval: inBackground ? 1.0 : 0.25, repeats: true) { [weak self] _ in
             MainActor.assumeIsolated { self?.tick() }
         }
     }

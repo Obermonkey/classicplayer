@@ -56,7 +56,8 @@ struct StopwatchView: View {
     let stopwatch: Stopwatch
 
     var body: some View {
-        TimelineView(.periodic(from: .now, by: 0.05)) { context in
+        // Battery: only ticks while the stopwatch runs.
+        TimelineView(.animation(minimumInterval: 0.05, paused: !stopwatch.isRunning)) { context in
             VStack(spacing: 6) {
                 Text(Stopwatch.format(stopwatch.elapsed(at: context.date)))
                     .playerFont(36, .bold)

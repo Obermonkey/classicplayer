@@ -23,12 +23,12 @@ struct PlayerView: View {
             let screenBottom = screenTop + screenWidth * 0.75 + 2 * frameInset
             VStack(spacing: 0) {
                 DisplayWindow(screenSize: CGSize(width: screenWidth, height: screenWidth * 0.75),
-                              theme: theme) {
+                              theme: theme, light: model.light) {
                     ScreenView(model: model, theme: theme)
                 }
                 .padding(.top, screenTop)
                 Spacer().frame(height: max(wheelTop - screenBottom, 10))
-                ClickWheelView(diameter: wheelDiameter, theme: theme,
+                ClickWheelView(diameter: wheelDiameter, theme: theme, light: model.light,
                                stepAngle: model.wheelSpeed.stepAngle,
                                hapticIntensity: model.wheelHaptics.intensity) { event in
                     model.handle(event)
@@ -38,7 +38,7 @@ struct PlayerView: View {
             .frame(width: width, height: geo.size.height)
         }
         .background(theme.body.ignoresSafeArea())
-        .overlay { BodyEdge(tone: theme.bodyTone).ignoresSafeArea() }
+        .overlay { BodyEdge(tone: theme.bodyTone, light: model.light).ignoresSafeArea() }
         .background(VolumeHostView(volume: model.volume).frame(width: 1, height: 1))
         .background(RoutePickerHost(output: model.output).frame(width: 1, height: 1))
         .statusBarHidden(true)
@@ -55,7 +55,7 @@ struct PlayerView: View {
         .onChange(of: scenePhase) { _, phase in
             model.sceneChanged(active: phase == .active)
             // Files copied in via the Files app show up when returning to the app.
-            if phase == .active { Task { await model.library.scan() } }
+            if phase == .active { Task { await model.library.scanIfChanged() } }
         }
     }
 }
