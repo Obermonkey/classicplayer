@@ -21,8 +21,31 @@ final class LightSource {
     /// 0.85…1.15 from the screen brightness (follows ambient light with auto-brightness).
     private(set) var intensity: Double = 1
 
-    /// Setting "Lichteffekt".
-    var enabled = UserDefaults.standard.object(forKey: "lightEffect") as? Bool ?? true
+    /// Setting "Lichteffekt" (feedback 13.12.2026: first version was too subtle to notice).
+    enum Level: Int, CaseIterable {
+        case off, normal, strong
+
+        var label: String {
+            switch self {
+            case .off: return "Aus"
+            case .normal: return "Ein"
+            case .strong: return "Stark"
+            }
+        }
+
+        /// How far the light travels when tilting.
+        var travel: Double { self == .strong ? 1.3 : 0.7 }
+        /// How much brighter the sheen gets while tilted.
+        var boost: Double { self == .strong ? 1.6 : 0.7 }
+    }
+
+    private(set) var level = Level(rawValue: UserDefaults.standard.object(forKey: "lightLevel") as? Int ?? 1) ?? .normal
+    var enabled: Bool { level != .off }
+
+    /// Sheen strength: brightness factor, raised a little while the device is tilted.
+    var glow: Double {
+        intensity * (1 + min(hypot(tiltX, tiltY), 1) * level.boost)
+    }
 
     @ObservationIgnored private let motion = CMMotionManager()
     @ObservationIgnored private var sceneActive = true
@@ -51,9 +74,10 @@ final class LightSource {
         refresh()
     }
 
-    func setEnabled(_ on: Bool) {
-        enabled = on
-        UserDefaults.standard.set(on, forKey: "lightEffect")
+    func cycleLevel() {
+        let all = Level.allCases
+        level = all[(level.rawValue + 1) % all.count]
+        UserDefaults.standard.set(level.rawValue, forKey: "lightLevel")
         refresh()
     }
 
@@ -87,15 +111,15 @@ final class LightSource {
             smoothY = 0
             hasBase = true
         }
-        // Baseline follows the holding posture within a few seconds.
-        baseX += (gx - baseX) * 0.01
-        baseY += (gz - baseY) * 0.01
+        // Baseline follows the holding posture within about ten seconds, so slow tilting shows too.
+        baseX += (gx - baseX) * 0.0033
+        baseY += (gz - baseY) * 0.0033
         // Smooth the tilt so the light glides instead of jittering.
         smoothX += ((gx - baseX) - smoothX) * 0.2
         smoothY += ((gz - baseY) - smoothY) * 0.2
-        // About 25° of tilt moves the light fully; publish only in 1 % steps.
-        let x = (min(max(smoothX * 2.4, -1), 1) * 100).rounded() / 100
-        let y = (min(max(smoothY * 2.4, -1), 1) * 100).rounded() / 100
+        // About 15° of tilt moves the light fully; publish only in 1 % steps.
+        let x = (min(max(smoothX * 3.8, -1), 1) * 100).rounded() / 100
+        let y = (min(max(smoothY * 3.8, -1), 1) * 100).rounded() / 100
         if x != tiltX { tiltX = x }
         if y != tiltY { tiltY = y }
     }
@@ -103,8 +127,8 @@ final class LightSource {
     /// Start and end point of a sheen gradient. `base` is the direction the light comes
     /// from at rest (e.g. (-1, -1) = top left); tilting shifts it by up to `amount`.
     func gradientPoints(base: CGVector, amount: Double = 0.35) -> (start: UnitPoint, end: UnitPoint) {
-        let dx = base.dx + tiltX * amount * 2
-        let dy = base.dy + tiltY * amount * 2
+        let dx = base.dx + tiltX * amount * 2 * level.travel / 0.5
+        let dy = base.dy + tiltY * amount * 2 * level.travel / 0.5
         // Scale so the longer axis reaches the edge: (-1, -1) gives exactly top left to bottom right.
         let scale = max(max(abs(dx), abs(dy)), 0.001)
         let ux = dx / scale * 0.5

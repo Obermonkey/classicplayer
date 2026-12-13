@@ -421,8 +421,8 @@ final class AppModel {
                 UserDefaults.standard.set(self.engine.bookmarksOn, forKey: "bookmarksOn")
                 self.navigator.replaceCurrentItems(self.settingsMenu())
             },
-            .action("Lichteffekt: \(light.enabled ? "Ein" : "Aus")") { [unowned self] in
-                self.light.setEnabled(!self.light.enabled)
+            .action("Lichteffekt: \(light.level.label)") { [unowned self] in
+                self.light.cycleLevel()
                 self.navigator.replaceCurrentItems(self.settingsMenu())
             },
             .action("Gehäuse: \(bodyVariant.label)") { [unowned self] in

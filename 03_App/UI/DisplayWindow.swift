@@ -96,7 +96,7 @@ private struct GlassSheen: View {
     let light: LightSource
 
     var body: some View {
-        let strength = light.intensity
+        let strength = light.glow
         let points = light.gradientPoints(base: CGVector(dx: -1, dy: -1), amount: 0.25)
         RoundedRectangle(cornerRadius: cornerRadius, style: .continuous)
             .fill(LinearGradient(

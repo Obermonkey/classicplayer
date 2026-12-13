@@ -181,7 +181,7 @@ private struct RimLight: View {
     var body: some View {
         let points = light.gradientPoints(base: CGVector(dx: 0, dy: -1), amount: 0.3)
         Circle().strokeBorder(
-            LinearGradient(colors: [.white.opacity(highlight * light.intensity), .clear,
+            LinearGradient(colors: [.white.opacity(highlight * light.glow), .clear,
                                     .black.opacity(shadow)],
                            startPoint: points.start, endPoint: points.end),
             lineWidth: lineWidth)
@@ -194,9 +194,9 @@ private struct WheelSheen: View {
     let light: LightSource
 
     var body: some View {
-        Circle().fill(RadialGradient(colors: [.white.opacity(0.07 * light.intensity), .clear],
-                                     center: UnitPoint(x: 0.35 + light.tiltX * 0.08,
-                                                       y: 0.25 + light.tiltY * 0.08),
+        Circle().fill(RadialGradient(colors: [.white.opacity(0.07 * light.glow), .clear],
+                                     center: UnitPoint(x: 0.35 + light.tiltX * 0.08 * light.level.travel / 0.5,
+                                                       y: 0.25 + light.tiltY * 0.08 * light.level.travel / 0.5),
                                      startRadius: 0, endRadius: diameter * 0.6))
     }
 }

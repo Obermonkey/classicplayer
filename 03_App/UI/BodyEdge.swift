@@ -44,7 +44,7 @@ private struct EdgeSheen: View {
     let light: LightSource
 
     var body: some View {
-        let sheen = (tone > 0.5 ? 0.13 : 0.07) * light.intensity
+        let sheen = (tone > 0.5 ? 0.13 : 0.07) * light.glow
         let points = light.gradientPoints(base: CGVector(dx: -1, dy: -1))
         RoundedRectangle(cornerRadius: BodyEdge.cornerRadius, style: .continuous)
             .inset(by: 18)
