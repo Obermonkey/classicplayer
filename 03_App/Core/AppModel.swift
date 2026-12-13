@@ -21,7 +21,6 @@ final class AppModel {
     let engine = PlaybackEngine()
     let volume = SystemVolume()
     let output = AudioOutput()
-    let light = LightSource()
     let navigator = MenuNavigator(rootTitle: "MyPod", items: [])
 
     var nowPlayingMode: NowPlayingMode = .volume
@@ -118,7 +117,6 @@ final class AppModel {
     func sceneChanged(active: Bool) {
         sceneActive = active
         engine.setBackground(!active)
-        light.setActive(active)
         if active {
             engine.appBecameActive()
         } else {
@@ -419,10 +417,6 @@ final class AppModel {
             .action("Position merken: \(engine.bookmarksOn ? "Lange Titel" : "Aus")") { [unowned self] in
                 self.engine.bookmarksOn.toggle()
                 UserDefaults.standard.set(self.engine.bookmarksOn, forKey: "bookmarksOn")
-                self.navigator.replaceCurrentItems(self.settingsMenu())
-            },
-            .action("Lichteffekt: \(light.level.label)") { [unowned self] in
-                self.light.cycleLevel()
                 self.navigator.replaceCurrentItems(self.settingsMenu())
             },
             .action("Gehäuse: \(bodyVariant.label)") { [unowned self] in
