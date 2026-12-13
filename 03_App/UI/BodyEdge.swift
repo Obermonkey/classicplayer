@@ -15,8 +15,10 @@ struct BodyEdge: View {
     var body: some View {
         let shape = RoundedRectangle(cornerRadius: cornerRadius, style: .continuous)
         // Dark bodies need less darkening and more sheen to show the curve.
-        let shade = tone > 0.5 ? 0.14 : 0.24
-        let sheen = tone > 0.5 ? 0.13 : 0.07
+        // 5 % stronger than 0.8.1 (feedback 13.12.2026), same structure.
+        let strength = 1.05
+        let shade = (tone > 0.5 ? 0.14 : 0.24) * strength
+        let sheen = (tone > 0.5 ? 0.13 : 0.07) * strength
 
         ZStack {
             // Wide, slow fall-off: the plate turns away over a broad band.
