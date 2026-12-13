@@ -62,6 +62,7 @@ final class AppModel {
 
     @ObservationIgnored private var remote: RemoteControls?
     @ObservationIgnored private var scrubGeneration = 0
+    @ObservationIgnored private var modeGeneration = 0
     @ObservationIgnored private var toastGeneration = 0
     @ObservationIgnored private var jumpGeneration = 0
     @ObservationIgnored private var recentSteps: [Date] = []
@@ -661,6 +662,7 @@ final class AppModel {
             case .rating:
                 changeRating(by: steps)
             }
+            if nowPlayingMode != .volume { scheduleModeReset() }
         case .press(.center):
             // Like the original: each press shows the next control.
             switch nowPlayingMode {
@@ -672,6 +674,7 @@ final class AppModel {
             case .rating:
                 nowPlayingMode = .volume
             }
+            if nowPlayingMode != .volume { scheduleModeReset() }
         case .hold(.center):
             if let track = engine.current { addToOnTheGo(track) }
         case .press(.menu):
@@ -794,6 +797,17 @@ final class AppModel {
         let folded = title.folding(options: [.caseInsensitive, .diacriticInsensitive], locale: nil)
         guard let first = folded.uppercased().first, first.isLetter else { return "#" }
         return String(first)
+    }
+
+    /// Like the original: spulen and stars fall back to the volume bar after a few idle seconds.
+    private func scheduleModeReset() {
+        modeGeneration += 1
+        let generation = modeGeneration
+        Task {
+            try? await Task.sleep(for: .seconds(4))
+            guard generation == self.modeGeneration else { return }
+            self.nowPlayingMode = .volume
+        }
     }
 
     /// Seeks once the wheel rests for a moment, instead of on every tick.

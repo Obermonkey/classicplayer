@@ -32,14 +32,14 @@ struct ClickWheelView: View {
         return ZStack {
             // The plate rolls down into the slot around the wheel (light from the top).
             Circle()
-                .fill(LinearGradient(colors: [Color(white: tone * 0.5), Color(white: min(tone + 0.25, 1))],
+                .fill(LinearGradient(colors: [Color(white: tone * 0.7), Color(white: min(tone + 0.15, 1))],
                                      startPoint: .top, endPoint: .bottom))
-                .frame(width: diameter + 7, height: diameter + 7)
+                .frame(width: diameter + 4, height: diameter + 4)
                 .blur(radius: 0.6)
             // Narrow slot between plate and wheel.
             Circle()
-                .fill(Color.black.opacity(0.85))
-                .frame(width: diameter + 2.5, height: diameter + 2.5)
+                .fill(Color.black.opacity(0.65))
+                .frame(width: diameter + 1.5, height: diameter + 1.5)
 
             // Wheel surface: matte, with a soft sheen and a rounded rim that catches the light on top.
             Circle()
@@ -60,8 +60,8 @@ struct ClickWheelView: View {
 
             // Slot around the center button.
             Circle()
-                .fill(Color.black.opacity(0.7))
-                .frame(width: centerDiameter + 3, height: centerDiameter + 3)
+                .fill(Color.black.opacity(0.5))
+                .frame(width: centerDiameter + 1.5, height: centerDiameter + 1.5)
             Circle()
                 .fill(pressedButton == .center ? theme.centerPressed : theme.center)
                 .overlay(

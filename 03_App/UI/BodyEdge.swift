@@ -1,7 +1,8 @@
 import SwiftUI
 
 /// The front plate curves away at its outer edge (like the reference photo of 13.12.2026):
-/// a wide, gently rounded edge rather than a tight radius (feedback 13.12.2026). The surface
+/// a wide, gently rounded edge rather than a tight radius, low contrast and smooth in the
+/// corners (feedback 13.12.2026, reference photo of a grey front). The surface
 /// darkens slowly towards the edge, a broad soft sheen runs just inside (stronger top left,
 /// light comes from above), and only the very last millimetres fall into shadow.
 /// Follows the rounded corners of the iPhone screen so the phone itself looks like the player.
@@ -14,18 +15,18 @@ struct BodyEdge: View {
     var body: some View {
         let shape = RoundedRectangle(cornerRadius: cornerRadius, style: .continuous)
         // Dark bodies need less darkening and more sheen to show the curve.
-        let shade = tone > 0.5 ? 0.22 : 0.35
-        let sheen = tone > 0.5 ? 0.22 : 0.12
+        let shade = tone > 0.5 ? 0.14 : 0.24
+        let sheen = tone > 0.5 ? 0.13 : 0.07
 
         ZStack {
             // Wide, slow fall-off: the plate turns away over a broad band.
             shape
-                .strokeBorder(Color.black.opacity(shade), lineWidth: 70)
-                .blur(radius: 38)
+                .strokeBorder(Color.black.opacity(shade), lineWidth: 110)
+                .blur(radius: 60)
 
             // Broad soft sheen on the rounded part: bright top left, faint again bottom right.
             shape
-                .inset(by: 12)
+                .inset(by: 18)
                 .strokeBorder(
                     LinearGradient(
                         stops: [
@@ -35,13 +36,13 @@ struct BodyEdge: View {
                             .init(color: .white.opacity(sheen * 0.5), location: 1.0),
                         ],
                         startPoint: .topLeading, endPoint: .bottomTrailing),
-                    lineWidth: 16)
-                .blur(radius: 12)
+                    lineWidth: 28)
+                .blur(radius: 20)
 
             // Last bit of the edge in soft shadow.
             shape
-                .strokeBorder(Color.black.opacity(shade + 0.1), lineWidth: 6)
-                .blur(radius: 4)
+                .strokeBorder(Color.black.opacity(shade * 0.6), lineWidth: 8)
+                .blur(radius: 7)
         }
         .compositingGroup()
         .allowsHitTesting(false)
