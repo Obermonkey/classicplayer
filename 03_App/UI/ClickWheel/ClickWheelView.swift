@@ -27,19 +27,50 @@ struct ClickWheelView: View {
     private let pressTolerance = 0.15
 
     var body: some View {
-        ZStack {
+        let centerDiameter = diameter * WheelGeometry.centerRadiusRatio * 2
+        let tone = theme.bodyTone
+        return ZStack {
+            // The plate rolls down into the slot around the wheel (light from the top).
+            Circle()
+                .fill(LinearGradient(colors: [Color(white: tone * 0.5), Color(white: min(tone + 0.25, 1))],
+                                     startPoint: .top, endPoint: .bottom))
+                .frame(width: diameter + 7, height: diameter + 7)
+                .blur(radius: 0.6)
+            // Narrow slot between plate and wheel.
+            Circle()
+                .fill(Color.black.opacity(0.85))
+                .frame(width: diameter + 2.5, height: diameter + 2.5)
+
+            // Wheel surface: matte, with a soft sheen and a rounded rim that catches the light on top.
             Circle()
                 .fill(theme.wheel)
-                .overlay(Circle().stroke(theme.wheelEdge, lineWidth: 1))
-                .shadow(color: .black.opacity(0.25), radius: 6, y: 3)
+                .overlay(
+                    Circle().fill(RadialGradient(colors: [.white.opacity(0.07), .clear],
+                                                 center: UnitPoint(x: 0.35, y: 0.25),
+                                                 startRadius: 0, endRadius: diameter * 0.6))
+                )
+                .overlay(
+                    Circle().strokeBorder(LinearGradient(colors: [.white.opacity(0.35), .clear, .black.opacity(0.35)],
+                                                         startPoint: .top, endPoint: .bottom),
+                                          lineWidth: 1.5)
+                )
+                .frame(width: diameter, height: diameter)
 
             labels
 
+            // Slot around the center button.
+            Circle()
+                .fill(Color.black.opacity(0.7))
+                .frame(width: centerDiameter + 3, height: centerDiameter + 3)
             Circle()
                 .fill(pressedButton == .center ? theme.centerPressed : theme.center)
-                .overlay(Circle().stroke(theme.wheelEdge, lineWidth: 1))
-                .frame(width: diameter * WheelGeometry.centerRadiusRatio * 2,
-                       height: diameter * WheelGeometry.centerRadiusRatio * 2)
+                .overlay(
+                    Circle().strokeBorder(LinearGradient(colors: [.white.opacity(0.45), .clear, .black.opacity(0.30)],
+                                                         startPoint: .top, endPoint: .bottom),
+                                          lineWidth: 1.2)
+                )
+                .frame(width: centerDiameter, height: centerDiameter)
+                .scaleEffect(pressedButton == .center ? 0.985 : 1)
         }
         .frame(width: diameter, height: diameter)
         .contentShape(Circle())

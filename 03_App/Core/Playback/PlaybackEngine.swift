@@ -37,6 +37,9 @@ final class PlaybackEngine {
     private(set) var eqPreset: EQPreset = .off
     private(set) var normalizeLoudness = false
 
+    /// Increases whenever a new queue is set (the saved queue is only rewritten then).
+    private(set) var queueVersion = 0
+
     var current: Track? { queue.indices.contains(index) ? queue[index] : nil }
 
     /// Called whenever track or play state changes (used for the lock screen).
@@ -125,6 +128,7 @@ final class PlaybackEngine {
             first = 0
         }
         queue = q
+        queueVersion += 1
         startTrack(at: first, playing: true, from: 0)
     }
 
@@ -142,7 +146,9 @@ final class PlaybackEngine {
 
     func resume() {
         guard current != nil else { return }
-        guard deck.file != nil else {
+        // After an interruption the system may have stopped the engine: start the track
+        // again at the same position instead of relying on the old schedule.
+        guard deck.file != nil, engine.isRunning else {
             startTrack(at: index, playing: true, from: currentTime)
             return
         }
@@ -379,13 +385,11 @@ final class PlaybackEngine {
                                             object: nil, queue: .main) { [weak self] note in
             let raw = note.userInfo?[AVAudioSessionInterruptionTypeKey] as? UInt
             let optionsRaw = note.userInfo?[AVAudioSessionInterruptionOptionKey] as? UInt ?? 0
+            let reasonRaw = note.userInfo?[AVAudioSessionInterruptionReasonKey] as? UInt
             MainActor.assumeIsolated {
                 guard let self, let raw, let type = AVAudioSession.InterruptionType(rawValue: raw) else { return }
-                if type == .began {
-                    self.pause()
-                } else if AVAudioSession.InterruptionOptions(rawValue: optionsRaw).contains(.shouldResume) {
-                    self.resume()
-                }
+                self.handleInterruption(type, options: AVAudioSession.InterruptionOptions(rawValue: optionsRaw),
+                                        reason: reasonRaw.flatMap(AVAudioSession.InterruptionReason.init))
             }
         })
         // Headphones unplugged or Bluetooth gone: pause, like the original.
@@ -407,6 +411,54 @@ final class PlaybackEngine {
                 self.startTrack(at: self.index, playing: self.isPlaying, from: self.currentTime)
             }
         })
+    }
+
+    // MARK: Interruptions (calls, Siri, system overlays)
+
+    /// Whether music was playing when the current interruption began.
+    @ObservationIgnored private var interruptedWhilePlaying = false
+    @ObservationIgnored private var interruptionStart: Date?
+
+    private func handleInterruption(_ type: AVAudioSession.InterruptionType,
+                                    options: AVAudioSession.InterruptionOptions,
+                                    reason: AVAudioSession.InterruptionReason?) {
+        switch type {
+        case .began:
+            // Delivered late for a suspension that already ended: nothing to do.
+            if reason == .appWasSuspended { return }
+            interruptedWhilePlaying = isPlaying
+            interruptionStart = Date()
+            if isPlaying { pause() }
+        case .ended:
+            // Only continue if we were playing before; never start music that was paused
+            // (bug 13.12.2026: toggling Guided Access started paused music).
+            let shouldContinue = interruptedWhilePlaying && options.contains(.shouldResume)
+            interruptedWhilePlaying = false
+            interruptionStart = nil
+            if shouldContinue { resume() }
+        @unknown default:
+            break
+        }
+    }
+
+    /// App back in front. Some system overlays (e.g. Guided Access) begin an interruption
+    /// but never end it; if it was short and we were playing, continue.
+    func appBecameActive() {
+        guard interruptedWhilePlaying, let start = interruptionStart,
+              Date().timeIntervalSince(start) < 30 else { return }
+        interruptedWhilePlaying = false
+        interruptionStart = nil
+        resume()
+    }
+
+    // MARK: Restore after launch
+
+    /// Loads a saved queue, paused at the saved position (like the original after waking up).
+    func restore(queue saved: [Track], index savedIndex: Int, time: Double) {
+        guard saved.indices.contains(savedIndex) else { return }
+        queue = saved
+        queueVersion += 1
+        startTrack(at: savedIndex, playing: false, from: time)
     }
 
     // MARK: Time

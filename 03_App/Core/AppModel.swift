@@ -46,6 +46,8 @@ final class AppModel {
     @ObservationIgnored let click = ClickSound(level: ClickSound.Level(rawValue: UserDefaults.standard.integer(forKey: "clickSound")) ?? .off)
     var coverColorsOn = UserDefaults.standard.bool(forKey: "coverColors")
     var accentColor: Color?
+    /// Color of front plate and wheel (setting "Gehäuse").
+    var bodyVariant = PlayerTheme.Variant(rawValue: UserDefaults.standard.string(forKey: "bodyVariant") ?? "") ?? .graphite
 
     let worldClocks = WorldClockStore()
     let stopwatch = Stopwatch()
@@ -84,7 +86,63 @@ final class AppModel {
         engine.onChange = { [weak self] in
             self?.remote?.update()
             self?.updateAccent()
+            self?.savePlayback()
         }
+        restorePlayback()
+        // Position is saved every few seconds while playing, so it survives a force quit.
+        saveTimer = Timer.scheduledTimer(withTimeInterval: 5, repeats: true) { [weak self] _ in
+            MainActor.assumeIsolated {
+                guard let self, self.engine.isPlaying else { return }
+                self.savePlayback()
+            }
+        }
+    }
+
+    // MARK: Resume where we left off
+
+    @ObservationIgnored private var saveTimer: Timer?
+    @ObservationIgnored private var savedQueueVersion = -1
+
+    private static var queueURL: URL {
+        let dir = FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask)[0]
+        try? FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
+        return dir.appendingPathComponent("queue.json")
+    }
+
+    /// Called by the view when the app comes to the front or goes away.
+    func sceneChanged(active: Bool) {
+        if active {
+            engine.appBecameActive()
+        } else {
+            savePlayback()
+        }
+    }
+
+    /// Saves queue (only when it changed), current track and position.
+    func savePlayback() {
+        guard let track = engine.current else { return }
+        if engine.queueVersion != savedQueueVersion,
+           let data = try? JSONEncoder().encode(engine.queue.map(\.id)) {
+            try? data.write(to: Self.queueURL, options: .atomic)
+            savedQueueVersion = engine.queueVersion
+        }
+        let defaults = UserDefaults.standard
+        defaults.set(track.id, forKey: "lastTrackID")
+        defaults.set(engine.currentTime, forKey: "lastTime")
+    }
+
+    /// After a launch: same queue, same track, same position, paused.
+    private func restorePlayback() {
+        let defaults = UserDefaults.standard
+        guard let lastID = defaults.string(forKey: "lastTrackID"),
+              let data = try? Data(contentsOf: Self.queueURL),
+              let ids = try? JSONDecoder().decode([String].self, from: data) else { return }
+        let byID = Dictionary(library.tracks.map { ($0.id, $0) }, uniquingKeysWith: { a, _ in a })
+        // Tracks deleted in the meantime are left out.
+        let queue = ids.compactMap { byID[$0] }
+        guard let index = queue.firstIndex(where: { $0.id == lastID }) else { return }
+        engine.restore(queue: queue, index: index, time: defaults.double(forKey: "lastTime"))
+        savedQueueVersion = engine.queueVersion
     }
 
     // MARK: Cover colors
@@ -337,6 +395,12 @@ final class AppModel {
                 UserDefaults.standard.set(self.coverColorsOn, forKey: "coverColors")
                 self.accentTrackID = nil
                 self.updateAccent()
+                self.navigator.replaceCurrentItems(self.settingsMenu())
+            },
+            .action("Gehäuse: \(bodyVariant.label)") { [unowned self] in
+                let all = PlayerTheme.Variant.allCases
+                self.bodyVariant = all[((all.firstIndex(of: self.bodyVariant) ?? 0) + 1) % all.count]
+                UserDefaults.standard.set(self.bodyVariant.rawValue, forKey: "bodyVariant")
                 self.navigator.replaceCurrentItems(self.settingsMenu())
             },
             .action("Rad-Tempo: \(wheelSpeed.label)") { [unowned self] in

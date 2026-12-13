@@ -5,10 +5,9 @@ import UniformTypeIdentifiers
 struct PlayerView: View {
     @State private var model = AppModel()
     @Environment(\.scenePhase) private var scenePhase
-    var theme: PlayerTheme = .graphite
 
     var body: some View {
-        let theme = self.theme.withHighlight(model.accentColor)
+        let theme = model.bodyVariant.theme.withHighlight(model.accentColor)
         return GeometryReader { geo in
             let width = geo.size.width
             let wheelDiameter = min(width * 0.82, geo.size.height * 0.44)
@@ -16,21 +15,18 @@ struct PlayerView: View {
             // the display itself is a bit larger now, so the gap to the wheel shrinks.
             let oldScreenBottom = 22 + (width - 52) * 0.75 + 10
             let wheelTop = oldScreenBottom + max((geo.size.height - oldScreenBottom - wheelDiameter) / 2, 12)
-            // Display in 4:3 like the original, inside a black bezel.
+            // Display in 4:3 like the original, set into the front plate (DisplayWindow).
+            // The LCD keeps its size and position from 0.5.2; glass and bevel add 8 pt per side.
             let screenWidth = width - 2 * 16
-            let screenBottom = 22 + screenWidth * 0.75 + 10
+            let frameInset: CGFloat = 8
+            let screenTop: CGFloat = 27 - frameInset
+            let screenBottom = screenTop + screenWidth * 0.75 + 2 * frameInset
             VStack(spacing: 0) {
-                ScreenView(model: model, theme: theme)
-                    .frame(width: screenWidth, height: screenWidth * 0.75)
-                    .clipShape(Rectangle())
-                    .padding(5)
-                    .background(
-                        LinearGradient(colors: [Color(white: 0.02), Color(white: 0.12)],
-                                       startPoint: .top, endPoint: .bottom)
-                    )
-                    .overlay(Rectangle().stroke(Color.black, lineWidth: 1))
-                    .shadow(color: .white.opacity(0.25), radius: 0, y: 1)
-                    .padding(.top, 22)
+                DisplayWindow(screenSize: CGSize(width: screenWidth, height: screenWidth * 0.75),
+                              theme: theme) {
+                    ScreenView(model: model, theme: theme)
+                }
+                .padding(.top, screenTop)
                 Spacer().frame(height: max(wheelTop - screenBottom, 10))
                 ClickWheelView(diameter: wheelDiameter, theme: theme,
                                stepAngle: model.wheelSpeed.stepAngle,
@@ -55,6 +51,7 @@ struct PlayerView: View {
         }
         .task { await model.library.scan() }
         .onChange(of: scenePhase) { _, phase in
+            model.sceneChanged(active: phase == .active)
             // Files copied in via the Files app show up when returning to the app.
             if phase == .active { Task { await model.library.scan() } }
         }

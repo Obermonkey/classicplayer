@@ -40,12 +40,9 @@ extension PlayerTheme {
     /// Same theme with another highlight color (gradient from light to dark).
     func withHighlight(_ color: Color?) -> PlayerTheme {
         guard let color else { return self }
-        return PlayerTheme(
-            name: name, body: body, wheel: wheel, wheelEdge: wheelEdge, wheelLabel: wheelLabel,
-            center: center, centerPressed: centerPressed,
-            screenBackground: screenBackground, screenText: screenText,
-            header: header, headerText: headerText,
-            highlight: LinearGradient(colors: [color.opacity(0.8), color], startPoint: .top, endPoint: .bottom),
-            highlightText: .white)
+        var copy = self
+        copy.highlight = LinearGradient(colors: [color.opacity(0.8), color], startPoint: .top, endPoint: .bottom)
+        copy.highlightText = .white
+        return copy
     }
 }
