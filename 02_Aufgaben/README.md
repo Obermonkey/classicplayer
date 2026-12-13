@@ -10,7 +10,7 @@ Eine Aufgabe = ein Ordner. Jede `README.md` hat: **Ziel · Voraussetzungen · Sc
 | T05 | Click-Wheel-Navigation | Claude | T03 | in Arbeit |
 | T06 | Kamera Foto/Video | Claude | T05 | offen |
 | T07 | Uhr und Wecker | Claude | T05 | in Arbeit |
-| T08 | Bluetooth-Audio | Claude + Nutzer | T04 | offen |
+| T08 | Bluetooth-Audio | Claude + Nutzer | T04 | in Arbeit |
 | T09 | Kiosk-Sperre | Nutzer (Anleitung: Claude) | T03 | in Arbeit |
 | T10 | DJ-/USB-Workflow | Claude + Nutzer | F3, F4 | offen |
 | T11 | Spiele (später) | Claude | Grundgerüst fertig | zurückgestellt |

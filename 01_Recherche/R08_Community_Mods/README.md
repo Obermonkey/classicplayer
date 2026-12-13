@@ -19,13 +19,13 @@ Eine echte Rangliste nach Stimmen gibt es nicht. Die Reihenfolge unten ergibt si
 | Rockbox: FLAC, lückenlos, EQ, Überblenden, Lautstärkeausgleich | Klang und Formate | umgesetzt (ADR-0006) | erledigt |
 | Rockbox: Ordner-Ansicht | Musik ohne iTunes-Datenbank | umgesetzt | erledigt |
 | Rockbox: PictureFlow (Cover-Browser) | Alben über Cover finden | Cover Flow umgesetzt | erledigt |
-| Rockbox: Lesezeichen und Fortsetzen | Hörbücher, lange DJ-Mixe | Fortsetzen nach Neustart (0.7.0); **Lesezeichen pro Titel offen** | teilweise |
-| Bluetooth (interner Sender) | kabellose Kopfhörer | Systemfunktion, Auswahl im Menü geplant (T08) | offen |
+| Rockbox: Lesezeichen und Fortsetzen | Hörbücher, lange DJ-Mixe | Fortsetzen nach Neustart (0.7.0), Lesezeichen für Titel ab 10 min (0.8.0) | erledigt |
+| Bluetooth (interner Sender) | kabellose Kopfhörer | Einstellungen → Ausgabe öffnet die Systemauswahl (0.8.0, T08) | erledigt |
 | USB-C, kabelloses Laden | Alltag | entfällt, iPhone kann das | – |
 | Taptic Engine / Klick am Rad | Gefühl | Haptik und Klickton umgesetzt | erledigt |
 | Gehäuse- und Rad-Farbtausch | Optik | Einstellung „Gehäuse“ (0.7.0) | erledigt |
 | Rockbox: Last.fm-Scrobbler | Hörstatistik | **offen**, Protokolldatei möglich, Hochladen braucht Netz | offen |
 | Rockbox: Themes | eigenes Aussehen | teilweise (Gehäusefarben, Farben vom Cover) | teilweise |
 | Rockbox: Liedtexte (.lrc) | mitlesen | **offen**, aus eingebetteten Tags oder .lrc-Datei | offen |
-| Wiedergabelisten aus Dateien (.m3u) | Listen vom PC übernehmen | **offen**, nützlich für DJ-Sets | offen |
+| Wiedergabelisten aus Dateien (.m3u) | Listen vom PC übernehmen | .m3u/.m3u8 werden eingelesen (0.8.0) | erledigt |
 | Streaming-Dienste (neueste Bausätze) | Spotify & Co. | passt nicht zum Offline-Ziel | verworfen |
