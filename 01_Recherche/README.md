@@ -10,3 +10,4 @@ Ein Ordner pro Thema. Jede `README.md` enthält: **Frage, Ergebnis, Sicherheit (
 | R05 | Vorbild-Apps | ClassiPod (Open Source), RetroPod, SepiaPod, Rewound |
 | R06 | Automatisch neu signieren ohne PC | SideStore + Kurzbefehle-Automation, unter iOS 26 noch zu testen |
 | R07 | Funktionsumfang Original + Community | Menübaum, Bedienung, Machbarkeit auf dem iPhone, typische Mods |
+| R08 | Community-Mods und Übertragung auf MyPod | Großteil umgesetzt; offen: Lesezeichen, .m3u, Liedtexte, Scrobbler, Bluetooth-Auswahl |
