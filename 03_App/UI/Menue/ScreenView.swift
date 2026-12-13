@@ -11,11 +11,34 @@ struct ScreenView: View {
     static let rowHeight: CGFloat = 27
 
     var body: some View {
-        VStack(spacing: 0) {
-            StatusHeader(model: model, theme: theme)
-            content
-                .frame(maxWidth: .infinity, maxHeight: .infinity)
-                .clipped()
+        Group {
+            if let items = previewItems {
+                // Main menu and music menu like the reference: header and list on the left,
+                // covers on the right reaching up to the top edge.
+                GeometryReader { geo in
+                    // Cover takes 52 % (user feedback 12.12.2026), the list stays readable.
+                    let coverWidth = (geo.size.width * 0.52).rounded()
+                    let page = model.navigator.current
+                    HStack(spacing: 0) {
+                        VStack(spacing: 0) {
+                            StatusHeader(model: model, theme: theme)
+                            MenuListView(items: items, selection: page.selection, pageID: page.id, theme: theme)
+                                .frame(maxHeight: .infinity)
+                        }
+                        .frame(width: geo.size.width - coverWidth)
+                        CoverSlideshow(model: model)
+                            .frame(width: coverWidth, height: geo.size.height)
+                            .clipped()
+                    }
+                }
+            } else {
+                VStack(spacing: 0) {
+                    StatusHeader(model: model, theme: theme)
+                    content
+                        .frame(maxWidth: .infinity, maxHeight: .infinity)
+                        .clipped()
+                }
+            }
         }
         .background(Color.white)
         .overlay { overlays }
@@ -30,19 +53,6 @@ struct ScreenView: View {
         case .list(let items):
             if items.isEmpty {
                 message(model.library.isScanning ? "Musik wird eingelesen …" : "Keine Einträge")
-            } else if showsPreview {
-                // Main menu and music menu: list on the left, slowly moving covers on the right.
-                GeometryReader { geo in
-                    // Cover takes 52 % (user feedback 12.12.2026), the list stays readable.
-                    let coverWidth = (geo.size.width * 0.52).rounded()
-                    HStack(spacing: 0) {
-                        MenuListView(items: items, selection: page.selection, pageID: page.id, theme: theme)
-                            .frame(width: geo.size.width - coverWidth)
-                        CoverSlideshow(model: model)
-                            .frame(width: coverWidth, height: geo.size.height)
-                            .clipped()
-                    }
-                }
             } else {
                 MenuListView(items: items, selection: page.selection, pageID: page.id, theme: theme)
             }
@@ -69,6 +79,12 @@ struct ScreenView: View {
         case .message(let text):
             message(text)
         }
+    }
+
+    /// Items of the current page if it shows the cover preview (main menu, music menu).
+    private var previewItems: [MenuItem]? {
+        guard case .list(let items) = model.navigator.current.content, !items.isEmpty else { return nil }
+        return showsPreview ? items : nil
     }
 
     private var showsPreview: Bool {
@@ -254,7 +270,8 @@ struct MenuListView: View {
                 .playerFont(16, .bold)
                 .lineLimit(1)
             Spacer(minLength: 4)
-            if item.showsArrow {
+            // Like the reference: arrow only on the highlighted row, in white.
+            if item.showsArrow, selected {
                 Image(systemName: "chevron.right")
                     .font(.system(size: 12, weight: .heavy))
             }

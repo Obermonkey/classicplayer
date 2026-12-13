@@ -38,6 +38,7 @@ struct PlayerView: View {
             .frame(width: width, height: geo.size.height)
         }
         .background(theme.body.ignoresSafeArea())
+        .overlay { BodyEdge(tone: theme.bodyTone).ignoresSafeArea() }
         .background(VolumeHostView(volume: model.volume).frame(width: 1, height: 1))
         .statusBarHidden(true)
         .persistentSystemOverlays(.hidden)
