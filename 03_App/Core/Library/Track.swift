@@ -5,6 +5,7 @@ enum MusicStorage {
     static let root: URL = FileManager.default.urls(for: .documentDirectory, in: .userDomainMask)[0]
     static let audioExtensions: Set<String> = ["mp3", "m4a", "aac", "alac", "wav", "aif", "aiff", "flac", "caf"]
     static let imageExtensions: Set<String> = ["jpg", "jpeg", "png"]
+    static let playlistExtensions: Set<String> = ["m3u", "m3u8"]
 }
 
 /// One audio file with the tags we need for the menus.

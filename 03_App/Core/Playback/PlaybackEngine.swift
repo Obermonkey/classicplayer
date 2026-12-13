@@ -119,6 +119,7 @@ final class PlaybackEngine {
 
     func play(queue newQueue: [Track], startAt start: Int, shuffled: Bool) {
         guard newQueue.indices.contains(start) else { return }
+        updateBookmark()
         var q = newQueue
         var first = start
         if shuffled {
@@ -129,7 +130,7 @@ final class PlaybackEngine {
         }
         queue = q
         queueVersion += 1
-        startTrack(at: first, playing: true, from: 0)
+        startTrack(at: first, playing: true, from: bookmarkStart(first))
     }
 
     func togglePlayPause() {
@@ -165,19 +166,21 @@ final class PlaybackEngine {
     }
 
     func next() {
+        updateBookmark()
         if index + 1 < queue.count {
-            startTrack(at: index + 1, playing: isPlaying, from: 0)
+            startTrack(at: index + 1, playing: isPlaying, from: bookmarkStart(index + 1))
         } else if repeatMode == .all, !queue.isEmpty {
-            startTrack(at: 0, playing: isPlaying, from: 0)
+            startTrack(at: 0, playing: isPlaying, from: bookmarkStart(0))
         }
     }
 
     /// Like the original: back to the start of the track, or to the previous one in the first seconds.
     func previous() {
+        updateBookmark()
         if currentTime > 3 || index == 0 {
             seek(to: 0)
         } else {
-            startTrack(at: index - 1, playing: isPlaying, from: 0)
+            startTrack(at: index - 1, playing: isPlaying, from: bookmarkStart(index - 1))
         }
     }
 
@@ -274,6 +277,7 @@ final class PlaybackEngine {
 
     private func segmentFinished(token finishedToken: Int, index finishedIndex: Int, deck deckIndex: Int) {
         guard finishedToken == token, finishedIndex == index, deckIndex == active else { return }
+        clearBookmark(at: finishedIndex)
         let d = deck
         if let next = d.prepared, let old = d.file {
             d.timelineOffset += old.length - d.segmentStart
@@ -289,7 +293,7 @@ final class PlaybackEngine {
         } else if repeatMode == .one {
             startTrack(at: index, playing: true, from: 0)
         } else if let n = upcomingIndex {
-            startTrack(at: n, playing: true, from: 0)
+            startTrack(at: n, playing: true, from: bookmarkStart(n))
         } else {
             stopAtEnd()
         }
@@ -300,6 +304,7 @@ final class PlaybackEngine {
     private func beginCrossfade() {
         guard !fading, let n = upcomingIndex,
               let f = try? AVAudioFile(forReading: queue[n].url) else { return }
+        clearBookmark(at: index)
         let oldIndex = active
         let newIndex = 1 - active
         let newDeck = decks[newIndex]
@@ -449,6 +454,40 @@ final class PlaybackEngine {
         interruptedWhilePlaying = false
         interruptionStart = nil
         resume()
+    }
+
+    // MARK: Bookmarks (R08)
+
+    /// Long tracks (DJ mixes, sets) remember where they were left, like audiobooks on the original.
+    static let bookmarkMinDuration: Double = 10 * 60
+    /// Saved by AppModel (no didSet on observed properties).
+    var bookmarksOn = UserDefaults.standard.object(forKey: "bookmarksOn") as? Bool ?? true
+    @ObservationIgnored private var bookmarks: [String: Double] =
+        (UserDefaults.standard.dictionary(forKey: "bookmarks") as? [String: Double]) ?? [:]
+
+    /// Start position for a track that is started anew (not a seek within it).
+    private func bookmarkStart(_ trackIndex: Int) -> Double {
+        guard bookmarksOn, queue.indices.contains(trackIndex) else { return 0 }
+        return bookmarks[queue[trackIndex].id] ?? 0
+    }
+
+    /// A track that played to the end starts from the beginning next time.
+    private func clearBookmark(at trackIndex: Int) {
+        guard queue.indices.contains(trackIndex), bookmarks[queue[trackIndex].id] != nil else { return }
+        bookmarks[queue[trackIndex].id] = nil
+        UserDefaults.standard.set(bookmarks, forKey: "bookmarks")
+    }
+
+    /// Stores the position of the current long track; cleared near start and end.
+    func updateBookmark() {
+        guard bookmarksOn, let track = current, duration >= Self.bookmarkMinDuration else { return }
+        if currentTime < 30 || currentTime > duration - 30 {
+            guard bookmarks[track.id] != nil else { return }
+            bookmarks[track.id] = nil
+        } else {
+            bookmarks[track.id] = currentTime
+        }
+        UserDefaults.standard.set(bookmarks, forKey: "bookmarks")
     }
 
     // MARK: Restore after launch

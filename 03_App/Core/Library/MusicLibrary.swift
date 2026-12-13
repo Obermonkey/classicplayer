@@ -23,6 +23,8 @@ final class MusicLibrary {
 
     private(set) var tracks: [Track] = []
     private(set) var albumEntries: [AlbumEntry] = []
+    /// Playlist files (.m3u) in the app folder, matched to tracks.
+    private(set) var playlists: [M3UPlaylist] = []
     private(set) var isScanning = false
     private(set) var statusMessage: String?
 
@@ -40,6 +42,13 @@ final class MusicLibrary {
             tracks = cached
         }
         rebuildAlbums()
+        rebuildPlaylists()
+    }
+
+    private func rebuildPlaylists() {
+        playlists = M3UPlaylist.findFiles()
+            .compactMap { M3UPlaylist.load($0, tracks: tracks) }
+            .sorted { Self.ordered($0.name, $1.name) }
     }
 
     private func rebuildAlbums() {
@@ -84,6 +93,7 @@ final class MusicLibrary {
         }
         tracks = result
         rebuildAlbums()
+        rebuildPlaylists()
         isScanning = false
         if let data = try? JSONEncoder().encode(result) {
             try? data.write(to: Self.cacheURL, options: .atomic)
@@ -236,7 +246,7 @@ final class MusicLibrary {
         }
         let ext = source.pathExtension.lowercased()
         let isAudio = MusicStorage.audioExtensions.contains(ext)
-        guard isAudio || MusicStorage.imageExtensions.contains(ext),
+        guard isAudio || MusicStorage.imageExtensions.contains(ext) || MusicStorage.playlistExtensions.contains(ext),
               !fm.fileExists(atPath: destination.path) else { return 0 }
         do {
             try fm.copyItem(at: source, to: destination)

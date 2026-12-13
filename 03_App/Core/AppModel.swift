@@ -20,6 +20,7 @@ final class AppModel {
     let library = MusicLibrary()
     let engine = PlaybackEngine()
     let volume = SystemVolume()
+    let output = AudioOutput()
     let navigator = MenuNavigator(rootTitle: "MyPod", items: [])
 
     var nowPlayingMode: NowPlayingMode = .volume
@@ -121,6 +122,7 @@ final class AppModel {
     /// Saves queue (only when it changed), current track and position.
     func savePlayback() {
         guard let track = engine.current else { return }
+        engine.updateBookmark()
         if engine.queueVersion != savedQueueVersion,
            let data = try? JSONEncoder().encode(engine.queue.map(\.id)) {
             try? data.write(to: Self.queueURL, options: .atomic)
@@ -202,12 +204,19 @@ final class AppModel {
     /// Each top-level folder acts as a playlist (one folder per set on the USB stick).
     func playlistMenu() -> [MenuItem] {
         let onTheGoItem = MenuItem.submenu("On-The-Go") { [unowned self] in self.onTheGoMenu() }
+        // Playlist files (.m3u/.m3u8) first, in their own order (R08).
+        let files = library.playlists.map { playlist in
+            MenuItem.submenu(playlist.name) { [unowned self] in
+                let byID = Dictionary(self.library.tracks.map { ($0.id, $0) }, uniquingKeysWith: { a, _ in a })
+                return self.trackItems(playlist.trackIDs.compactMap { byID[$0] })
+            }
+        }
         let folders = library.subfolders(of: "").map { folder in
             MenuItem.submenu(folder.name) { [unowned self] in
                 self.trackItems(self.library.tracksRecursively(in: folder.path))
             }
         }
-        return [onTheGoItem] + folders
+        return [onTheGoItem] + files + folders
     }
 
     func onTheGoMenu() -> [MenuItem] {
@@ -395,6 +404,14 @@ final class AppModel {
                 UserDefaults.standard.set(self.coverColorsOn, forKey: "coverColors")
                 self.accentTrackID = nil
                 self.updateAccent()
+                self.navigator.replaceCurrentItems(self.settingsMenu())
+            },
+            .action("Ausgabe: \(output.name)") { [unowned self] in
+                self.output.showPicker()
+            },
+            .action("Position merken: \(engine.bookmarksOn ? "Lange Titel" : "Aus")") { [unowned self] in
+                self.engine.bookmarksOn.toggle()
+                UserDefaults.standard.set(self.engine.bookmarksOn, forKey: "bookmarksOn")
                 self.navigator.replaceCurrentItems(self.settingsMenu())
             },
             .action("Gehäuse: \(bodyVariant.label)") { [unowned self] in

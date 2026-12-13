@@ -40,11 +40,12 @@ struct PlayerView: View {
         .background(theme.body.ignoresSafeArea())
         .overlay { BodyEdge(tone: theme.bodyTone).ignoresSafeArea() }
         .background(VolumeHostView(volume: model.volume).frame(width: 1, height: 1))
+        .background(RoutePickerHost(output: model.output).frame(width: 1, height: 1))
         .statusBarHidden(true)
         .persistentSystemOverlays(.hidden)
         .fileImporter(isPresented: Binding(get: { model.showImporter },
                                            set: { model.showImporter = $0 }),
-                      allowedContentTypes: [.folder, .audio],
+                      allowedContentTypes: [.folder, .audio, .m3uPlaylist],
                       allowsMultipleSelection: true) { result in
             if case .success(let urls) = result {
                 Task { await model.library.importItems(urls) }
