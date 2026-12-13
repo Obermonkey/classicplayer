@@ -42,3 +42,23 @@ Werkzeug: `03_App/Tools/MusikAufbereiten/`. Die Musik selbst liegt nur lokal in 
 - Lamborginy Disco → „Lamborginy Light“ (nichts gefunden, aus dem Dateinamen übernommen)
 
 **Bassstelze WarmUP:** Bei rund 20 Dateien passten Dateiname und Titel-Tag nicht zusammen (z. B. „05 - Kercha - New World“ enthielt laut Tag „A Strange Story“). Übernommen wurde der Tag, weil er aus der Datei selbst stammt; die Reihenfolge 01–51 blieb. Wenn sich beim Hören herausstellt, dass der Dateiname stimmte, in der Zuordnungsliste tauschen.
+
+## 13.12.2026: Paul Kalkbrenner (33 Dateien)
+Eingang `00_Eingang/Paul klakbrenner/` (keine Tags, keine Cover) → `00_Eingang/Musik/Paul Kalkbrenner/<Album>/NN Titel.mp3`, iTunes-Schema: Albuminterpret immer „Paul Kalkbrenner“, Jahr, Tracknummer wo bekannt, eigenes schlichtes Cover pro Album. Artefakte entfernt: Plattenseiten (A1/B1 …), „(Original Mix)“, „TECHNO“, „[Balaton Sounds]“, Tippfehler „Klakbrenner“. Frühe Platten unter den Pseudonymen Paul dB+ / Grenade sind als „Paul Kalkbrenner“ getaggt, damit alles unter einem Interpreten steht.
+
+| Album / EP | Jahr | Titel | Sicherheit |
+|---|---|---|---|
+| Berlin 2.000 (Sampler, als Paul dB+) | 1999 | Le Troubadour | sicher |
+| Largesse EP / Largesse Plus EP (Paul dB+) | 1999 | Trois / Six, Cinq | **unsicher** (nur YouTube-Angaben; Cinq geschätzt) |
+| Superimpose | 2000 | 05 Accès Rapide | sicher |
+| dB+ EP (BPC 012) | 2000 | 01 Eins, 03 Drei | sicher |
+| Gigahertz EP (Cadeaux CAD-001) | 2000 | 01 Untitled 1, 03 Untitled 3 | wahrscheinlich |
+| Zeit | 2001 | Schminke, Streichelzoo, Branntware | wahrscheinlich (Discogs-Vinyl; offizielle Liste weicht ab) |
+| Chrono EP (BPC 022) | 2001 | 01 Guardia, 03 Glacier, 04 Precision | wahrscheinlich |
+| Performance Mode EP (Cadeaux CAD-003, als Grenade) | 2001 | 01 Performance Mode 1 | wahrscheinlich |
+| F.FWD EP (BPC 062) | 2003 | 02 Miles Away | sicher (A/B digital oft vertauscht) |
+| Steinbeisser EP (BPC 072) | 2003 | 01 Steinbeisser, 02 Mundgucci | sicher |
+| Self | 2004 | 03 Castanets, 09 The Grouch | sicher (Castanets auch als Edit auf Berlin Calling) |
+| Berlin Calling | 2008 | 06 Altes Kamuffel, 13 Train, 14 Gebrünn Gebrünn, Revolte | sicher; Revolte nur in manchen Ausgaben |
+| No Goodbye – Single | 2019 | 02 No Goodbye (Extended Version) | sicher |
+| Remixe & Edits | – | Chordian – Closed Eyes (PK Remix), Error Error – Your Everlasting Breath (PK Remix), Lexy & Autotune – Shibuya Love (PK Mix), Florian Appl – Rave Europa (PK Remix), Feed Your Head (Broken Robot Remix), Gigahertz (Simon Wolter Edit), Wir werden sehen (Remix) | Originalinterpret von „Wir werden sehen“ **unbekannt** |
