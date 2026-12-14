@@ -75,7 +75,7 @@ Eingang `00_Eingang/Paul klakbrenner/` (keine Tags, keine Cover) → `00_Eingang
 | ABBA | 1–19 „ABBA Gold - Greatest Hits“ (1992), 20–39 „More ABBA Gold - More ABBA Hits“ (1993), 40–59 auf Studioalben (Ring Ring, Waterloo, ABBA, Arrival, The Album, Voulez-Vous, Super Trouper, The Visitors) bzw. als Single (B-Seiten) |
 | Einzeltitel (Genre-Ordner, DJ-Sets) | als Single unter dem Interpreten, Genre bleibt |
 | Sampler | Italo Disco History 1983 und The Best of Italo Disco Vol. 1 unter `Compilations/` |
-| Wiedergabelisten | 10 `.m3u8`: Bassstelze WarmUP (51), Techno (45), Italo Disco (30), Nu Disco (25), House (21), Tech House (18), Disco (16), DJ-Sets (8), Deep House (7), Trance (5) |
+| Wiedergabelisten | 18 `.m3u8`: Bassstelze WarmUP (51), Techno (45), Italo Disco (30), Nu Disco (25), House (21), Tech House (18), Disco (16), DJ-Sets (8), Deep House (7), Trance (5); auf Wunsch zusätzlich ABBA Gold (59), Red Hot Chili Peppers (48), Phil Collins (35), Hip-Hop Klassiker (61), Rock Klassiker (56), Hits zum Mitsingen (83), Italo komplett (62), Chill (26) |
 | Prüfung | alle 618 Dateien mit Titel, Interpret, Albuminterpret, Album, Genre und Cover; keine Artefakte mehr gefunden; Stichprobe 40 Dateien: Audiodaten unverändert |
 
 **Bitte prüfen:**
