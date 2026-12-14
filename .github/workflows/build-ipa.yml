@@ -1,4 +1,4 @@
-# Baut bei jedem Push eine unsignierte .ipa (ADR-0002). Signiert wird auf dem iPhone bzw. per Sideloadly (ADR-0005).
+# Baut bei jedem Push eine unsignierte .ipa (ADR-0002). Signiert wird per Sideloadly bzw. später SideStore (ADR-0005).
 name: Build IPA
 on:
   push:
