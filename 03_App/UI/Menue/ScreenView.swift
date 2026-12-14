@@ -54,7 +54,19 @@ struct ScreenView: View {
             if items.isEmpty {
                 message(model.library.isScanning ? "Musik wird eingelesen …" : "Keine Einträge")
             } else {
-                MenuListView(items: items, selection: page.selection, pageID: page.id, theme: theme)
+                let list = MenuListView(items: items, selection: page.selection, pageID: page.id, theme: theme,
+                                        currentTrackID: model.engine.current?.id)
+                if showsLetterBar(items) {
+                    GeometryReader { geo in
+                        HStack(spacing: 0) {
+                            LetterBar(current: AppModel.initial(of: items[min(page.selection, items.count - 1)].title))
+                                .frame(width: max((geo.size.width * CGFloat(model.letterBarPercent) / 100).rounded(), 6))
+                            list
+                        }
+                    }
+                } else {
+                    list
+                }
             }
         case .screen(.nowPlaying):
             NowPlayingView(model: model, theme: theme)
@@ -78,6 +90,17 @@ struct ScreenView: View {
             NoteView(name: name, offset: model.noteOffset) { model.noteMaxOffset = $0 }
         case .message(let text):
             message(text)
+        }
+    }
+
+    /// Letter bar in every music list (below "Musik") that lists titles or leads on, not in small choice menus.
+    private func showsLetterBar(_ items: [MenuItem]) -> Bool {
+        let stack = model.navigator.stack
+        guard stack.count >= 3, stack[1].title == "Musik" else { return false }
+        return items.contains { item in
+            if item.track != nil { return true }
+            if case .submenu = item.kind { return true }
+            return false
         }
     }
 
@@ -230,6 +253,8 @@ struct MenuListView: View {
     let selection: Int
     let pageID: UUID
     let theme: PlayerTheme
+    /// The playing track is marked in every list (user wish 14.12.2026).
+    var currentTrackID: String? = nil
 
     var body: some View {
         GeometryReader { geo in
@@ -240,7 +265,8 @@ struct MenuListView: View {
                     ScrollView(.vertical, showsIndicators: false) {
                         LazyVStack(spacing: 0) {
                             ForEach(Array(items.enumerated()), id: \.offset) { index, item in
-                                row(item, selected: index == selection)
+                                row(item, selected: index == selection,
+                                    playing: currentTrackID != nil && item.track?.id == currentTrackID)
                                     .id(index)
                             }
                         }
@@ -259,7 +285,11 @@ struct MenuListView: View {
         .id(pageID)
     }
 
-    private func row(_ item: MenuItem, selected: Bool) -> some View {
+    /// Colour of the playing track when it is not highlighted: deep blue on a light blue band.
+    static let playingText = Color(red: 0.0, green: 0.27, blue: 0.70)
+    static let playingBand = Color(red: 0.82, green: 0.90, blue: 1.0)
+
+    private func row(_ item: MenuItem, selected: Bool, playing: Bool) -> some View {
         HStack(spacing: 6) {
             if let icon = item.icon {
                 Image(systemName: icon)
@@ -269,7 +299,14 @@ struct MenuListView: View {
             Text(item.title)
                 .playerFont(16, .bold)
                 .lineLimit(1)
+                // Thicker strokes for the playing track: a second copy shifted by a fraction of a point.
+                .shadow(color: playing ? (selected ? .white : Self.playingText) : .clear, radius: 0, x: 0.7, y: 0)
             Spacer(minLength: 4)
+            if playing {
+                PlayIcon()
+                    .fill(selected ? Color.white : Self.playingText)
+                    .frame(width: 8, height: 9)
+            }
             // Like the reference: arrow only on the highlighted row, in white.
             if item.showsArrow, selected {
                 Image(systemName: "chevron.right")
@@ -279,8 +316,12 @@ struct MenuListView: View {
         .padding(.leading, 7)
         .padding(.trailing, 6)
         .frame(height: ScreenView.rowHeight)
-        .foregroundStyle(selected ? Color.white : Color.black)
+        .foregroundStyle(selected ? Color.white : (playing ? Self.playingText : Color.black))
         .background {
+            if playing, !selected {
+                Rectangle().fill(Self.playingBand)
+                    .overlay(alignment: .leading) { Rectangle().fill(Self.playingText).frame(width: 3) }
+            }
             if selected {
                 ZStack(alignment: .top) {
                     Rectangle().fill(theme.highlight)
@@ -358,6 +399,37 @@ struct CoverSlideshow: View {
                 withAnimation(.linear(duration: 7.5)) { zoomed = true }
                 return
             }
+        }
+    }
+}
+
+// MARK: Letter bar
+
+/// Narrow bar on the left of music lists: # and A–Z, the initial of the highlighted row bold,
+/// all others faint (user wish 14.12.2026; width 5 / 8 / 2 % is set in the settings).
+struct LetterBar: View {
+    let current: String
+
+    static let letters = ["#"] + "ABCDEFGHIJKLMNOPQRSTUVWXYZ".map { String($0) }
+
+    var body: some View {
+        GeometryReader { geo in
+            let rowHeight = geo.size.height / CGFloat(Self.letters.count)
+            let size = max(min(rowHeight * 0.85, geo.size.width * 0.9), 5)
+            VStack(spacing: 0) {
+                ForEach(Self.letters, id: \.self) { letter in
+                    let active = letter == current
+                    Text(letter)
+                        .font(.custom(active ? "HelveticaNeue-Bold" : "HelveticaNeue-Medium", fixedSize: size))
+                        .foregroundStyle(Color.black.opacity(active ? 1 : 0.22))
+                        .scaleEffect(active ? 1.15 : 1)
+                        .frame(width: geo.size.width, height: rowHeight)
+                }
+            }
+        }
+        .background(Color(white: 0.96))
+        .overlay(alignment: .trailing) {
+            Rectangle().fill(Color(white: 0.82)).frame(width: 1)
         }
     }
 }

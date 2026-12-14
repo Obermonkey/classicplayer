@@ -15,7 +15,8 @@ final class AppModel {
         case rating
     }
 
-    static let searchAlphabet: [String] = "ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789".map { String($0) }
+    /// "␣" is the space (user wish 14.12.2026: space directly on the wheel).
+    static let searchAlphabet: [String] = "ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789␣".map { String($0) }
 
     let library = MusicLibrary()
     let engine = PlaybackEngine()
@@ -37,6 +38,8 @@ final class AppModel {
     var coverFlowIndex = 0
     var searchQuery = ""
     var searchLetterIndex = 0
+    /// Width of the letter bar in music lists, in percent of the screen (test values 5, 8, 2).
+    var letterBarPercent = UserDefaults.standard.object(forKey: "letterBarPercent") as? Int ?? 5
 
     var onTheGo: [String] = UserDefaults.standard.stringArray(forKey: "onTheGo") ?? []
     var ratings: [String: Int] = (UserDefaults.standard.dictionary(forKey: "ratings") as? [String: Int]) ?? [:]
@@ -419,6 +422,13 @@ final class AppModel {
                 UserDefaults.standard.set(self.engine.bookmarksOn, forKey: "bookmarksOn")
                 self.navigator.replaceCurrentItems(self.settingsMenu())
             },
+            .action("Buchstabenleiste: \(letterBarPercent) %") { [unowned self] in
+                let steps = [5, 8, 2]
+                let i = steps.firstIndex(of: self.letterBarPercent) ?? 0
+                self.letterBarPercent = steps[(i + 1) % steps.count]
+                UserDefaults.standard.set(self.letterBarPercent, forKey: "letterBarPercent")
+                self.navigator.replaceCurrentItems(self.settingsMenu())
+            },
             .action("Gehäuse: \(bodyVariant.label)") { [unowned self] in
                 let all = PlayerTheme.Variant.allCases
                 self.bodyVariant = all[((all.firstIndex(of: self.bodyVariant) ?? 0) + 1) % all.count]
@@ -734,7 +744,8 @@ final class AppModel {
         case .rotate(let steps):
             searchLetterIndex = ((searchLetterIndex + steps) % count + count) % count
         case .press(.center):
-            searchQuery += Self.searchAlphabet[searchLetterIndex]
+            let letter = Self.searchAlphabet[searchLetterIndex]
+            searchQuery += letter == "␣" ? " " : letter
         case .press(.next):
             searchQuery += " "
         case .press(.previous):

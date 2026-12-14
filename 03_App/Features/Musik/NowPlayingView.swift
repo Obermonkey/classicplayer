@@ -200,38 +200,67 @@ struct NowPlayingView: View {
     }
 }
 
-/// Glossy progress bar: light grey track, blue fill with a shine on the upper half,
-/// optional diamond marker for scrubbing.
+/// Rounded-looking progress bar (user wish 14.12.2026): a tube with a light reflex on top,
+/// a faint shadow under the whole track and a stronger one under the part already played,
+/// which grows and shrinks with the position. Optional diamond marker for scrubbing.
 struct GlossyBar: View {
     let fraction: Double
     let marker: Bool
     let theme: PlayerTheme
 
+    static let height: CGFloat = 11
+
     var body: some View {
         GeometryReader { geo in
             let f = CGFloat(min(max(fraction, 0), 1))
+            let played = geo.size.width * f
+            let h = Self.height
             ZStack(alignment: .leading) {
+                // Shadows below the bar.
                 Rectangle()
-                    .fill(LinearGradient(colors: [Color(white: 0.80), Color(white: 0.96), Color(white: 0.90)],
-                                         startPoint: .top, endPoint: .bottom))
+                    .fill(Color.black.opacity(0.10))
+                    .offset(y: 1.5)
+                    .blur(radius: 1.2)
+                Rectangle()
+                    .fill(Color.black.opacity(0.32))
+                    .frame(width: played)
+                    .offset(y: 2.5)
+                    .blur(radius: 1.8)
+                // Empty track as a tube: darker edges, bright middle.
+                Rectangle()
+                    .fill(LinearGradient(stops: [
+                        .init(color: Color(white: 0.70), location: 0),
+                        .init(color: Color(white: 0.97), location: 0.35),
+                        .init(color: Color(white: 0.90), location: 0.65),
+                        .init(color: Color(white: 0.76), location: 1),
+                    ], startPoint: .top, endPoint: .bottom))
+                // Played part: blue tube with shaded edges and a reflex band.
                 Rectangle()
                     .fill(theme.highlight)
-                    .frame(width: geo.size.width * f)
+                    .frame(width: played)
                 Rectangle()
-                    .fill(LinearGradient(colors: [.white.opacity(0.55), .white.opacity(0.1)],
+                    .fill(LinearGradient(stops: [
+                        .init(color: .black.opacity(0.22), location: 0),
+                        .init(color: .clear, location: 0.3),
+                        .init(color: .clear, location: 0.65),
+                        .init(color: .black.opacity(0.28), location: 1),
+                    ], startPoint: .top, endPoint: .bottom))
+                    .frame(width: played)
+                Rectangle()
+                    .fill(LinearGradient(colors: [.white.opacity(0.75), .white.opacity(0.05)],
                                          startPoint: .top, endPoint: .bottom))
-                    .frame(width: geo.size.width * f, height: geo.size.height / 2)
-                    .frame(maxHeight: .infinity, alignment: .top)
+                    .frame(width: played, height: h * 0.38)
+                    .offset(y: -h * 0.16)
                 if marker {
                     Rectangle()
                         .fill(Color(white: 0.15))
                         .frame(width: 8, height: 8)
                         .rotationEffect(.degrees(45))
-                        .offset(x: geo.size.width * f - 4)
+                        .offset(x: played - 4)
                 }
             }
             .overlay(Rectangle().stroke(Color(white: 0.55), lineWidth: 0.5))
         }
-        .frame(height: 11)
+        .frame(height: Self.height)
     }
 }
