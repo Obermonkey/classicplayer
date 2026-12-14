@@ -85,3 +85,15 @@ Eingang `00_Eingang/Paul klakbrenner/` (keine Tags, keine Cover) → `00_Eingang
 - Ready to Die: Titel 1 und 8 fehlen in der Sammlung.
 - Weiterhin 12 Titel mit Interpret „Unbekannt“ (siehe oben).
 - Protokoll: `00_Eingang/_Mediathek_Plan.csv` (alte → neue Pfade).
+
+## 14.12.2026: Platzhalter-Cover durch Original-Cover ersetzt
+127 Dateien (109 Alben/Singles) trugen noch ein selbst erzeugtes Platzhalter-Cover (600×600, Kreise + „Sammlung“). Gesucht wurde über die öffentliche iTunes-Suche (Land DE), Bild 600×600 JPEG, eingebettet als Frontcover (APIC). Tags und Audio blieben unverändert (Vergleich vorher/nachher).
+
+| Ergebnis | Dateien |
+|---|---|
+| Cover genau dieser Version | 53 |
+| Cover des Original-Titels (Remix/Edit nicht im Katalog) | 33 (davon 6 von Hand gewählt: Ricchi e Poveri, Röyksopp, Nu Genea, Punkin' Machine, Divine, ELO) |
+| Album-Cover Paul Kalkbrenner (Berlin Calling, Self, Steinbeisser, Superimpose, Zeit) | 9 |
+| ohne Treffer, Platzhalter bleibt | 32: 8 × Interpret „Unbekannt“, 16 × Kalkbrenner (Vinyl-EPs dB+, Chrono, F.FWD, Gigahertz, Largesse, Largesse Plus, Performance Mode, Berlin 2.000, Remixe & Edits), Da Hool (nur die neue Version von 2017 im Katalog), David Keno & Casper, Gay Marvine, Harry Berry, Joris Delacroix, Lamborginy Light, Takagi & Ketra vs. Righeira |
+
+Liste aller Zuordnungen: `00_Eingang/_Cover_Ergebnis.csv`. Fehlende Cover können als `cover.jpg` in den Album-Ordner gelegt oder in iTunes über „Informationen → Cover“ ergänzt werden.
