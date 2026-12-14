@@ -8,8 +8,7 @@ on:
   workflow_dispatch:
 jobs:
   build:
-    # macos-latest (arm64) hatte am 14.12.2026 Kapazitätsprobleme (Jobs ohne Runner abgebrochen).
-    runs-on: macos-15-intel
+    runs-on: macos-latest
     steps:
       - uses: actions/checkout@v4
       - name: Neuestes Xcode wählen (iOS-26-SDK nötig)
