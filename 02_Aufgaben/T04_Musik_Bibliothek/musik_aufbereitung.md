@@ -62,3 +62,26 @@ Eingang `00_Eingang/Paul klakbrenner/` (keine Tags, keine Cover) → `00_Eingang
 | Berlin Calling | 2008 | 06 Altes Kamuffel, 13 Train, 14 Gebrünn Gebrünn, Revolte | sicher; Revolte nur in manchen Ausgaben |
 | No Goodbye – Single | 2019 | 02 No Goodbye (Extended Version) | sicher |
 | Remixe & Edits | – | Chordian – Closed Eyes (PK Remix), Error Error – Your Everlasting Breath (PK Remix), Lexy & Autotune – Shibuya Love (PK Mix), Florian Appl – Rave Europa (PK Remix), Feed Your Head (Broken Robot Remix), Gigahertz (Simon Wolter Edit), Wir werden sehen (Remix) | Originalinterpret von „Wir werden sehen“ **unbekannt** |
+
+## 14.12.2026: Gesamte Mediathek neu geordnet (618 Dateien)
+**Quelle:** iPhone-Backup vom 14.12.2026 (unverschlüsselt), daraus die 651 MP3s aus den MyPod-Dokumenten kopiert nach `00_Eingang/_Aus_Backup/` (Backup selbst unverändert). **Ergebnis:** `00_Eingang/Mediathek/` (nicht im Repo). Entscheidungen siehe ADR-0007.
+
+| Schritt | Ergebnis |
+|---|---|
+| Dubletten (gleiche Audiodaten) | 33 entfernt: die Kalkbrenner-Titel lagen zusätzlich im Ordner „Techno“; sie bleiben in der Wiedergabeliste „Techno“ |
+| Alben mit Original-Titelliste | 23 Alben mit Tracknummer n/gesamt, Jahr der Erstveröffentlichung und Genre (z. B. Abbey Road 1969, Californication 1999 statt 2004, By the Way 2002, Led Zeppelin IV statt Ordner „VI“, No Other 1974) |
+| Artefakte entfernt | „(Remastered 2009)“, „(Remaster)“, „(2005 Remaster)“, „[HD]“, „(HQ) Lyrics“, „[Audio HQ] HD“, „(Audio)“, „(Original Mix)“, „- 2012 Remastered Version“, „-1“; „(mit …)“ → „(feat. …)“; „feat.“ aus dem Interpreten in den Titel |
+| Vertauschte/falsche Tags | Face Value (Titel und Interpret vertauscht), ABBA (Interpret enthielt die Nummer), „Divde“, „Fay Freddy's Drop“, „Apache Rose Peacock“ von Californication zu Blood Sugar Sex Magik |
+| ABBA | 1–19 „ABBA Gold - Greatest Hits“ (1992), 20–39 „More ABBA Gold - More ABBA Hits“ (1993), 40–59 auf Studioalben (Ring Ring, Waterloo, ABBA, Arrival, The Album, Voulez-Vous, Super Trouper, The Visitors) bzw. als Single (B-Seiten) |
+| Einzeltitel (Genre-Ordner, DJ-Sets) | als Single unter dem Interpreten, Genre bleibt |
+| Sampler | Italo Disco History 1983 und The Best of Italo Disco Vol. 1 unter `Compilations/` |
+| Wiedergabelisten | 10 `.m3u8`: Bassstelze WarmUP (51), Techno (45), Italo Disco (30), Nu Disco (25), House (21), Tech House (18), Disco (16), DJ-Sets (8), Deep House (7), Trance (5) |
+| Prüfung | alle 618 Dateien mit Titel, Interpret, Albuminterpret, Album, Genre und Cover; keine Artefakte mehr gefunden; Stichprobe 40 Dateien: Audiodaten unverändert |
+
+**Bitte prüfen:**
+- Ed Sheeran „I'm a Mess (Version 2)“: zweite, längere Fassung ohne Album-Angabe, Herkunft unklar. Löschen, wenn doppelt.
+- „Everything You Are“, „Friends“, „Touch and Go“ (Ed Sheeran) als Singles 2014, da nicht auf der Deluxe-Ausgabe.
+- Mind Enterprises – Negroni Love: keine Titelliste gefunden, daher ohne Tracknummern.
+- Ready to Die: Titel 1 und 8 fehlen in der Sammlung.
+- Weiterhin 12 Titel mit Interpret „Unbekannt“ (siehe oben).
+- Protokoll: `00_Eingang/_Mediathek_Plan.csv` (alte → neue Pfade).

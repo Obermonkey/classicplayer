@@ -219,12 +219,9 @@ final class AppModel {
                 return self.trackItems(playlist.trackIDs.compactMap { byID[$0] })
             }
         }
-        let folders = library.subfolders(of: "").map { folder in
-            MenuItem.submenu(folder.name) { [unowned self] in
-                self.trackItems(self.library.tracksRecursively(in: folder.path))
-            }
-        }
-        return [onTheGoItem] + files + folders
+        // Folders are browsed under Musik → Ordner, not listed here: with the
+        // Interpret/Album layout every artist folder would become a playlist.
+        return [onTheGoItem] + files
     }
 
     func onTheGoMenu() -> [MenuItem] {

@@ -26,3 +26,9 @@ relativer/Pfad.mp3|Interpret|Titel|Genre|Album|Tracknummer
 5. Leere alte Ordner löschen, `dump.ps1` erneut zur Kontrolle.
 
 **Achtung:** Ohne `-DryRun` werden die Originale direkt geändert. Vorher eine Kopie anlegen, wenn kein Rückweg gewünscht ist.
+
+## Ganze Mediathek neu ordnen (`mediathek.ps1`)
+Baut aus einer Kopie der MyPod-Dokumente eine Mediathek nach iTunes-Schema (ADR-0007): `Interpret/Album/NN Titel.mp3`, Sampler unter `Compilations/`, Einzeltitel als Singles, `.m3u8`-Wiedergabelisten für Genres und Sets. Entfernt Dubletten (gleiche Audiodaten), Artefakte in Titeln und Download-Kommentare, ergänzt fehlende Cover.
+- `mediathek.ps1 [-In <Kopie>] [-Out <Ziel>]` → Probelauf, schreibt `_Mediathek_Plan.csv` neben den Eingang.
+- `mediathek.ps1 -Apply` → schreibt die neue Mediathek. Die Quelle bleibt unverändert, das Ziel darf noch nicht existieren.
+- Alben mit Titellisten und Sonderfälle stehen in `mediathek_alben.ps1`.
