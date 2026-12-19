@@ -41,9 +41,7 @@ struct SearchView: View {
                 .foregroundStyle(theme.screenText.opacity(0.65))
 
             ForEach(Array(result.tracks.prefix(3).enumerated()), id: \.offset) { _, track in
-                Text(track.title)
-                    .playerFont(14, .regular)
-                    .lineLimit(1)
+                MarqueeText(text: track.title, size: 14, weight: .regular)
             }
             Spacer(minLength: 0)
         }

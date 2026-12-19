@@ -127,17 +127,11 @@ struct NowPlayingView: View {
 
     private func info(_ track: Track) -> some View {
         VStack(alignment: .leading, spacing: 4) {
-            Text(track.title)
-                .playerFont(16, .bold)
-                .lineLimit(2)
-            Text(track.artist)
-                .playerFont(13, .bold)
+            MarqueeText(text: track.title, size: 16)
+            MarqueeText(text: track.artist, size: 13)
                 .foregroundStyle(Color(white: 0.25))
-                .lineLimit(1)
-            Text(track.album)
-                .playerFont(13, .bold)
+            MarqueeText(text: track.album, size: 13)
                 .foregroundStyle(Color(white: 0.25))
-                .lineLimit(1)
             stars(model.rating(of: track))
             HStack(spacing: 6) {
                 Text("\(model.engine.index + 1) von \(model.engine.queue.count)")

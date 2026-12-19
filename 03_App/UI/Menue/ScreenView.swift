@@ -145,34 +145,36 @@ struct ScreenView: View {
 
 // MARK: Header
 
-/// Light grey bar: page title left, play state and battery right (like the reference).
+/// Light grey bar: page title left, small clock in the middle, play state and battery right.
 struct StatusHeader: View {
     let model: AppModel
     let theme: PlayerTheme
 
     var body: some View {
         HStack(spacing: 6) {
-            Text(model.navigator.current.title)
-                .playerFont(13, .bold)
+            // Title and status side get the same width, so the clock sits exactly in the middle.
+            MarqueeText(text: model.navigator.current.title, size: 13)
                 .foregroundStyle(Color(white: 0.12))
-                .lineLimit(1)
-            Spacer(minLength: 4)
-            if model.engine.current != nil {
-                if model.engine.isPlaying {
-                    PlayIcon()
-                        .fill(LinearGradient(colors: [Color(red: 0.45, green: 0.72, blue: 1.0),
-                                                      Color(red: 0.10, green: 0.42, blue: 0.85)],
-                                             startPoint: .top, endPoint: .bottom))
-                        .frame(width: 9, height: 10)
-                } else {
-                    PauseIcon()
-                        .fill(LinearGradient(colors: [Color(red: 0.45, green: 0.72, blue: 1.0),
-                                                      Color(red: 0.10, green: 0.42, blue: 0.85)],
-                                             startPoint: .top, endPoint: .bottom))
-                        .frame(width: 9, height: 10)
+            HeaderClock()
+            HStack(spacing: 6) {
+                if model.engine.current != nil {
+                    if model.engine.isPlaying {
+                        PlayIcon()
+                            .fill(LinearGradient(colors: [Color(red: 0.45, green: 0.72, blue: 1.0),
+                                                          Color(red: 0.10, green: 0.42, blue: 0.85)],
+                                                 startPoint: .top, endPoint: .bottom))
+                            .frame(width: 9, height: 10)
+                    } else {
+                        PauseIcon()
+                            .fill(LinearGradient(colors: [Color(red: 0.45, green: 0.72, blue: 1.0),
+                                                          Color(red: 0.10, green: 0.42, blue: 0.85)],
+                                                 startPoint: .top, endPoint: .bottom))
+                            .frame(width: 9, height: 10)
+                    }
                 }
+                BatteryView()
             }
-            BatteryView()
+            .frame(maxWidth: .infinity, alignment: .trailing)
         }
         .padding(.horizontal, 6)
         .frame(height: ScreenView.headerHeight)
@@ -182,6 +184,21 @@ struct StatusHeader: View {
         )
         .overlay(alignment: .bottom) {
             Rectangle().fill(Color(white: 0.55)).frame(height: 1)
+        }
+    }
+}
+
+/// Small, unobtrusive time of day (24 h); redrawn once a minute.
+struct HeaderClock: View {
+    var body: some View {
+        TimelineView(.everyMinute) { context in
+            let c = Calendar.current.dateComponents([.hour, .minute], from: context.date)
+            Text(String(format: "%02d:%02d", c.hour ?? 0, c.minute ?? 0))
+                .playerFont(11, .medium)
+                .monospacedDigit()
+                .foregroundStyle(Color(white: 0.38))
+                .lineLimit(1)
+                .fixedSize()
         }
     }
 }
@@ -296,12 +313,10 @@ struct MenuListView: View {
                     .font(.system(size: 11, weight: .bold))
                     .frame(width: 14)
             }
-            Text(item.title)
-                .playerFont(16, .bold)
-                .lineLimit(1)
+            // Long titles run through on the highlighted row, all others are cut off.
+            MarqueeText(text: item.title, size: 16, active: selected)
                 // Thicker strokes for the playing track: a second copy shifted by a fraction of a point.
                 .shadow(color: playing ? (selected ? .white : Self.playingText) : .clear, radius: 0, x: 0.7, y: 0)
-            Spacer(minLength: 4)
             if playing {
                 PlayIcon()
                     .fill(selected ? Color.white : Self.playingText)

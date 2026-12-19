@@ -1,2 +1,2 @@
 # UI/Menue
-Listenmenüs im Classic-Stil (eigene Gestaltung), Kopfzeile mit Titel/Akku, „Jetzt läuft“. → T03
+Listenmenüs im Classic-Stil (eigene Gestaltung), Kopfzeile mit Titel/Uhrzeit/Akku, „Jetzt läuft“. Zu lange Texte laufen über `UI/MarqueeText.swift` durch. → T03, T05

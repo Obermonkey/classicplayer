@@ -32,13 +32,11 @@ struct CoverFlowView: View {
                     .frame(width: geo.size.width, height: size + 10)
                     .animation(.easeOut(duration: 0.18), value: selected)
 
-                    Text(albums[selected].name)
-                        .playerFont(15, .bold)
-                        .lineLimit(1)
-                    Text(albums[selected].artist)
-                        .playerFont(13, .medium)
+                    MarqueeText(text: albums[selected].name, size: 15, alignment: .center)
+                        .padding(.horizontal, 12)
+                    MarqueeText(text: albums[selected].artist, size: 13, weight: .medium, alignment: .center)
                         .foregroundStyle(theme.screenText.opacity(0.65))
-                        .lineLimit(1)
+                        .padding(.horizontal, 12)
                 }
                 .frame(width: geo.size.width, height: geo.size.height)
             }
