@@ -60,7 +60,7 @@ struct ScreenView: View {
                     GeometryReader { geo in
                         HStack(spacing: 0) {
                             LetterBar(current: AppModel.initial(of: items[min(page.selection, items.count - 1)].title))
-                                .frame(width: max((geo.size.width * CGFloat(model.letterBarPercent) / 100).rounded(), 6))
+                                .frame(width: max((geo.size.width * LetterBar.widthFraction).rounded(), 6))
                             list
                         }
                     }
@@ -421,8 +421,11 @@ struct CoverSlideshow: View {
 // MARK: Letter bar
 
 /// Narrow bar on the left of music lists: # and A–Z, the initial of the highlighted row bold,
-/// all others faint (user wish 14.12.2026; width 5 / 8 / 2 % is set in the settings).
+/// all others faint (user wish 14.12.2026).
 struct LetterBar: View {
+    /// Share of the display width; 5 % chosen by the user after testing 2, 5 and 8 % (19.12.2026).
+    static let widthFraction: CGFloat = 0.05
+
     let current: String
 
     static let letters = ["#"] + "ABCDEFGHIJKLMNOPQRSTUVWXYZ".map { String($0) }

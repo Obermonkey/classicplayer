@@ -38,8 +38,6 @@ final class AppModel {
     var coverFlowIndex = 0
     var searchQuery = ""
     var searchLetterIndex = 0
-    /// Width of the letter bar in music lists, in percent of the screen (test values 5, 8, 2).
-    var letterBarPercent = UserDefaults.standard.object(forKey: "letterBarPercent") as? Int ?? 5
 
     var onTheGo: [String] = UserDefaults.standard.stringArray(forKey: "onTheGo") ?? []
     var ratings: [String: Int] = (UserDefaults.standard.dictionary(forKey: "ratings") as? [String: Int]) ?? [:]
@@ -417,13 +415,6 @@ final class AppModel {
             .action("Position merken: \(engine.bookmarksOn ? "Lange Titel" : "Aus")") { [unowned self] in
                 self.engine.bookmarksOn.toggle()
                 UserDefaults.standard.set(self.engine.bookmarksOn, forKey: "bookmarksOn")
-                self.navigator.replaceCurrentItems(self.settingsMenu())
-            },
-            .action("Buchstabenleiste: \(letterBarPercent) %") { [unowned self] in
-                let steps = [5, 8, 2]
-                let i = steps.firstIndex(of: self.letterBarPercent) ?? 0
-                self.letterBarPercent = steps[(i + 1) % steps.count]
-                UserDefaults.standard.set(self.letterBarPercent, forKey: "letterBarPercent")
                 self.navigator.replaceCurrentItems(self.settingsMenu())
             },
             .action("Gehäuse: \(bodyVariant.label)") { [unowned self] in
