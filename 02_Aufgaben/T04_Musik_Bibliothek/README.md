@@ -37,3 +37,10 @@ Der Testordner aus `00_Eingang/` und eine FLAC-Datei spielen lückenlos, auch be
 - 13.12.2026: 0.10.0 am Gerät getestet (Nutzer): Als Nächstes, Reihenfolge, lückenlose Übergänge und neue Liste funktionieren.
 - 14.12.2026: Gesamte Mediathek aus dem iPhone-Backup neu geordnet (618 Dateien, iTunes-Schema, 10 .m3u8-Wiedergabelisten), Details in musik_aufbereitung.md, Entscheidung ADR-0007. Version 0.12.0: Wiedergabelisten zeigt nur noch On-The-Go und .m3u-Dateien, keine Ordner mehr (**zu bauen und am Gerät zu testen**).
 - 15.12.2026, 06:29: Version 0.12.0 (enthält 0.11.0) gebaut (grün, Lauf #39, **am Gerät zu testen**). Vorher sechs Läufe ohne zugeteilten Mac-Runner abgebrochen (#33–#38).
+- 29.12.2026: Version 0.13.2 (Wunsch Nutzer: Code vollständig aufräumen, **am Gerät zu testen**). **Altlasten entfernt:** ungenutzte Funktionen und Farbwerte, doppelte Codestellen zusammengelegt (Speicherorte, Titelsuche per ID, Playlist-Index nur noch einmal statt je Liste), altes Skript `apply.ps1` (Schema vor ADR-0007), Trigger-Datei. **Behobene Fehler (Durchsicht des Codes):**
+  - Wiedergabe: Startet der Ton nicht (z. B. während eines Anrufs), bleibt der Titel stehen; vorher sprang die App bis ans Ende der Liste.
+  - „Als Nächstes“: nach Zurückspringen werden keine bereits gespielten oder normalen Titel mehr in die neue Liste übernommen.
+  - Wiederholen/Überblenden in den letzten 15 s eines Titels umgestellt: wirkt sofort. Pause mitten im Überblenden: kein Lautstärkesprung mehr.
+  - Lange Titel mit gemerkter Position behalten sie auch, wenn sie automatisch als nächster Titel starten.
+  - Spulen am Titelende springt nicht mehr im folgenden Titel.
+  - Import während des Einlesens: neue Titel erscheinen sofort.
