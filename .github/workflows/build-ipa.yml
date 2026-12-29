@@ -8,8 +8,12 @@ on:
   workflow_dispatch:
 jobs:
   build:
-    # Intel-Runner: bei den Apple-Silicon-Runnern (macos-latest) gibt es oft keine freien Macs.
-    runs-on: macos-15-intel
+    # Zwei Mac-Sorten gleichzeitig: Oft ist bei einer kein Runner frei. Eine fertige .ipa genügt.
+    strategy:
+      fail-fast: false
+      matrix:
+        runner: [macos-latest, macos-15-intel]
+    runs-on: ${{ matrix.runner }}
     timeout-minutes: 40
     steps:
       - uses: actions/checkout@v4
@@ -47,3 +51,4 @@ jobs:
         with:
           name: ClassicPlayer-ipa
           path: 03_App/ClassicPlayer.ipa
+          overwrite: true
