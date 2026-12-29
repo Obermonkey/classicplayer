@@ -35,7 +35,7 @@ jobs:
         working-directory: 03_App
         run: |
           grep -E '\.swift:[0-9]+:[0-9]+: (error|warning):' build.log | sort -u \
-            | sed -E 's|^.*/03_App/([^:]+):([0-9]+):[0-9]+: (error\|warning): (.*)$|::\3 file=03_App/\1,line=\2::\4|' || true
+            | sed -E "s#^.*/03_App/([^:]+):([0-9]+):[0-9]+: (error|warning): (.*)\$#::\\3 file=03_App/\\1,line=\\2::\\4#" || true
       - name: IPA packen
         working-directory: 03_App
         run: |

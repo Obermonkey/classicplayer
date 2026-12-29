@@ -1,18 +1,19 @@
 # 04_Build: Bauen und Installieren ohne Mac
-Grundlage: ADR-0002, ADR-0005, R04, R06. Wird in T02 Schritt für Schritt ausgefüllt.
+Grundlage: ADR-0002, ADR-0005, R04, R06.
 
 ## Kurzablauf
-1. Änderungen nach GitHub pushen
-2. GitHub → Actions → „Build IPA“ → Artefakt `ClassicPlayer.ipa`
-3. `.ipa` auf dem iPhone mit SideStore installieren (genauer Weg wird in T02 festgelegt)
-4. Neu signiert wird täglich automatisch per Kurzbefehle-Automation (ADR-0005)
+1. Änderungen nach GitHub pushen, der Build startet von selbst.
+2. GitHub → Actions → „Build IPA“ → oberster grüner Lauf → Artefakt `ClassicPlayer-ipa` herunterladen und entpacken.
+3. `.ipa` mit Sideloadly per Kabel installieren, immer mit derselben Apple-ID. Die App vorher nicht löschen.
+4. Die Signatur gilt 7 Tage. Eine laufende App bleibt danach nutzbar, startet aber nicht mehr neu (R06, Test 29.12.2026). SideStore mit automatischer Erneuerung (ADR-0005) ist zurückgestellt.
 
 ## Benötigte Programme (Windows)
 | Programm | Zweck |
 |---|---|
-| Apple Geräte (Microsoft Store) | USB-Treiber, Musik-Sync |
+| iTunes | USB-Treiber, Musik über die Dateifreigabe |
 | Git für Windows | Code nach GitHub pushen |
-| Sideloadly | nur einmalig: SideStore aufs iPhone bringen |
+| Sideloadly | App signieren und installieren |
 
 ## Bekannte Probleme
-(werden hier gesammelt)
+- Lauf bricht nach ca. 15 Minuten ohne Runner-Namen ab: kein Mac frei, kein Codefehler. Später erneut starten.
+- Compiler-Fehler und -Warnungen stehen als Anmerkungen auf der Seite des Laufs.
