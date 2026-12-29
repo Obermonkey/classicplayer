@@ -97,3 +97,23 @@ Eingang `00_Eingang/Paul klakbrenner/` (keine Tags, keine Cover) → `00_Eingang
 | ohne Treffer, Platzhalter bleibt | 32: 8 × Interpret „Unbekannt“, 16 × Kalkbrenner (Vinyl-EPs dB+, Chrono, F.FWD, Gigahertz, Largesse, Largesse Plus, Performance Mode, Berlin 2.000, Remixe & Edits), Da Hool (nur die neue Version von 2017 im Katalog), David Keno & Casper, Gay Marvine, Harry Berry, Joris Delacroix, Lamborginy Light, Takagi & Ketra vs. Righeira |
 
 Liste aller Zuordnungen: `00_Eingang/_Cover_Ergebnis.csv`. Fehlende Cover können als `cover.jpg` in den Album-Ordner gelegt oder in iTunes über „Informationen → Cover“ ergänzt werden.
+
+## 29.12.2026: Nachschub „Musik 2.0“ (276 Dateien, 19 Alben)
+**Quelle:** `00_Eingang/Musik2.0/` (unverändert). **Ergebnis:** `00_Eingang/Mediathek 2.0/` (nicht im Repo), eigener Ordner, damit nur das Neue aufs iPhone muss. Werkzeug: `zusatz.ps1`. Protokoll: `00_Eingang/Musik2.0_Plan.csv`.
+
+| Interpret | Alben |
+|---|---|
+| Cypress Hill (126) | Cypress Hill (Expanded Edition) 1991, Black Sunday 1993, III (Temples of Boom) 1995, IV 1998, Skull & Bones 2000, Stoned Raiders 2001, Till Death Do Us Part 2004, Rise Up 2010 |
+| Yung Hurn (71) | 22 2015, Krocha Tape 2016, In Memory of Yung Hurn - Classic Compilation 2016, 1220 2018, Y 2019 |
+| Jimi Hendrix (33) | Are You Experienced 1967, Electric Ladyland 1968 |
+| Dire Straits (18) | Dire Straits 1978, Brothers in Arms 1985 |
+| Derek & The Dominos (14) | Layla and Other Assorted Love Songs 1970 |
+| Eric Clapton & J.J. Cale (14) | The Road to Escondido 2006 |
+
+- Titelnummern, Schreibweise und Gäste aus dem iTunes-Katalog, bei „22“ und „Krocha Tape“ von der Bandcamp-Seite des Künstlers. Original-Cover für jeden Titel statt der Video-Vorschaubilder.
+- Skull & Bones hat zwei CDs; Titel sind durchgezählt (1–17), weil MyPod nur nach Titelnummer sortiert. „The Jimi Hendrix Experience“ und „Jimi Hendrix“ stehen beide unter „Jimi Hendrix“.
+- Neue Listen: Cypress Hill (126), Yung Hurn (71), Hip-Hop komplett (258) und Rock komplett (135); die letzten beiden enthalten auch die „Klassiker“-Titel aus der ersten Mediathek.
+- Geprüft: alle 276 Dateien mit richtigen Tags und einem Cover, Audiodaten unverändert, alle Listeneinträge vorhanden.
+- **Fehlende Titel:** Black Sunday 06 Cock the Hammer; Cypress Hill 19 The Phuncky Feel One (Extended Version); III 15 Everybody Must Get Stoned; IV 18 Case Closed; 22: 01 Intro, 10 Stoli, 15 Christus & Blitz (die letzten zwei sind auf „In Memory of Yung Hurn“); Krocha Tape 01 Intro.
+- **Andere Fassung als auf dem Album (Länge weicht deutlich ab):** Dr. Greenthumb (196 statt 264 s), Tequila Sunrise (237 statt 283 s), (Rap) Superstar (256 statt 293 s), When the Ship Goes Down (244 statt 188 s), Christus & Blitz, Grauer Rauch, Hellwach, I Ain't Goin' Out Like That, FDP.
+- „Rise Like Smoke“ steht nicht in der Titelliste von Rise Up im Katalog; als Titel 17 ans Ende gesetzt.
