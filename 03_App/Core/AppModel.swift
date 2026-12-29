@@ -39,13 +39,13 @@ final class AppModel {
     var searchQuery = ""
     var searchLetterIndex = 0
 
-    var onTheGo: [String] = UserDefaults.standard.stringArray(forKey: "onTheGo") ?? []
-    var ratings: [String: Int] = (UserDefaults.standard.dictionary(forKey: "ratings") as? [String: Int]) ?? [:]
+    private(set) var onTheGo: [String] = UserDefaults.standard.stringArray(forKey: "onTheGo") ?? []
+    private(set) var ratings: [String: Int] = (UserDefaults.standard.dictionary(forKey: "ratings") as? [String: Int]) ?? [:]
 
-    /// "Farben passend zum Cover": highlight color taken from the current cover.
     var wheelSpeed = WheelSpeed(rawValue: UserDefaults.standard.integer(forKey: "wheelSpeed")) ?? .normal
     var wheelHaptics = WheelHaptics(rawValue: UserDefaults.standard.integer(forKey: "wheelHaptics")) ?? .normal
     @ObservationIgnored let click = ClickSound(level: ClickSound.Level(rawValue: UserDefaults.standard.integer(forKey: "clickSound")) ?? .off)
+    /// "Farben passend zum Cover": highlight color taken from the current cover.
     var coverColorsOn = UserDefaults.standard.bool(forKey: "coverColors")
     var accentColor: Color?
     /// Color of front plate and wheel (setting "Gehäuse").
@@ -63,6 +63,7 @@ final class AppModel {
 
     @ObservationIgnored private var remote: RemoteControls?
     @ObservationIgnored private var scrubGeneration = 0
+    @ObservationIgnored private var scrubTrackID: String?
     @ObservationIgnored private var modeGeneration = 0
     @ObservationIgnored private var toastGeneration = 0
     @ObservationIgnored private var jumpGeneration = 0
@@ -77,18 +78,19 @@ final class AppModel {
         NotesStore.ensureFolder()
         if let raw = defaults.string(forKey: "repeatMode"),
            let mode = PlaybackEngine.RepeatMode(rawValue: raw) {
-            engine.repeatMode = mode
+            engine.setRepeatMode(mode)
         }
         if let raw = defaults.string(forKey: "eqPreset"), let preset = EQPreset(rawValue: raw) {
             engine.setEQ(preset)
         }
-        engine.crossfadeSeconds = defaults.double(forKey: "crossfade")
+        engine.setCrossfade(defaults.double(forKey: "crossfade"))
         engine.setNormalizeLoudness(defaults.bool(forKey: "normalizeLoudness"))
         navigator.replaceRoot(items: mainMenu())
         remote = RemoteControls(engine: engine, library: library)
         engine.onChange = { [weak self] in
             self?.remote?.update()
             self?.updateAccent()
+            self?.leaveScrubIfTrackChanged()
             self?.savePlayback()
         }
         restorePlayback()
@@ -108,11 +110,7 @@ final class AppModel {
     @ObservationIgnored private(set) var sceneActive = true
     @ObservationIgnored private var savedQueueVersion = -1
 
-    private static var queueURL: URL {
-        let dir = FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask)[0]
-        try? FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
-        return dir.appendingPathComponent("queue.json")
-    }
+    private static var queueURL: URL { MusicStorage.supportFile("queue.json") }
 
     /// Called by the view when the app comes to the front or goes away.
     func sceneChanged(active: Bool) {
@@ -145,9 +143,7 @@ final class AppModel {
         guard let lastID = defaults.string(forKey: "lastTrackID"),
               let data = try? Data(contentsOf: Self.queueURL),
               let ids = try? JSONDecoder().decode([String].self, from: data) else { return }
-        let byID = Dictionary(library.tracks.map { ($0.id, $0) }, uniquingKeysWith: { a, _ in a })
-        // Tracks deleted in the meantime are left out.
-        let queue = ids.compactMap { byID[$0] }
+        let queue = library.tracks(ids: ids)
         guard let index = queue.firstIndex(where: { $0.id == lastID }) else { return }
         engine.restore(queue: queue, index: index, time: defaults.double(forKey: "lastTime"))
         savedQueueVersion = engine.queueVersion
@@ -207,24 +203,19 @@ final class AppModel {
         ]
     }
 
-    /// Each top-level folder acts as a playlist (one folder per set on the USB stick).
+    /// On-The-Go and the playlist files (.m3u/.m3u8), ADR-0007.
     func playlistMenu() -> [MenuItem] {
         let onTheGoItem = MenuItem.submenu("On-The-Go") { [unowned self] in self.onTheGoMenu() }
-        // Playlist files (.m3u/.m3u8) first, in their own order (R08).
         let files = library.playlists.map { playlist in
             MenuItem.submenu(playlist.name) { [unowned self] in
-                let byID = Dictionary(self.library.tracks.map { ($0.id, $0) }, uniquingKeysWith: { a, _ in a })
-                return self.trackItems(playlist.trackIDs.compactMap { byID[$0] })
+                self.trackItems(self.library.tracks(ids: playlist.trackIDs))
             }
         }
-        // Folders are browsed under Musik → Ordner, not listed here: with the
-        // Interpret/Album layout every artist folder would become a playlist.
         return [onTheGoItem] + files
     }
 
     func onTheGoMenu() -> [MenuItem] {
-        let byID = Dictionary(library.tracks.map { ($0.id, $0) }, uniquingKeysWith: { a, _ in a })
-        let list = onTheGo.compactMap { byID[$0] }
+        let list = library.tracks(ids: onTheGo)
         guard !list.isEmpty else { return [] }
         let clear = MenuItem.action("Wiedergabeliste löschen") { [unowned self] in
             self.onTheGo = []
@@ -319,21 +310,14 @@ final class AppModel {
     }
 
     func alarmMenu() -> [MenuItem] {
-        [
+        alarm.checkExpired()
+        return [
             .action("Wecker: \(alarm.isOn ? "Ein" : "Aus")") { [unowned self] in
-                Task {
-                    await self.alarm.toggle()
-                    self.reportAlarm()
-                    self.navigator.replaceCurrentItems(self.alarmMenu())
-                }
+                self.changeAlarm { await $0.toggle() }
             },
             .screen("Zeit: \(alarm.timeLabel)", .alarmTime),
             .action("Wiederholen: \(alarm.repeatMode.label)") { [unowned self] in
-                Task {
-                    await self.alarm.cycleRepeat()
-                    self.reportAlarm()
-                    self.navigator.replaceCurrentItems(self.alarmMenu())
-                }
+                self.changeAlarm { await $0.cycleRepeat() }
             },
             .submenu("Schlaf-Timer: \(alarm.sleepLabel)") { [unowned self] in self.sleepMenu() },
         ]
@@ -349,6 +333,17 @@ final class AppModel {
                 self.navigator.replaceCurrentItems(self.alarmMenu())
                 self.showToast(minutes == 0 ? "Schlaf-Timer aus" : "Musik stoppt in \(minutes) Min.")
             }
+        }
+    }
+
+    /// Changes the alarm and updates the alarm menu. Scheduling takes a moment, so the
+    /// page is remembered: the user may have moved on by then.
+    private func changeAlarm(_ change: @escaping (AlarmController) async -> Void) {
+        let page = navigator.current.id
+        Task {
+            await change(self.alarm)
+            self.reportAlarm()
+            self.navigator.replaceItems(self.alarmMenu(), onPage: page)
         }
     }
 
@@ -392,7 +387,7 @@ final class AppModel {
             .action("Überblenden: \(crossfadeLabel)") { [unowned self] in
                 let all = Self.crossfadeOptions
                 let next = all[((all.firstIndex(of: self.engine.crossfadeSeconds) ?? 0) + 1) % all.count]
-                self.engine.crossfadeSeconds = next
+                self.engine.setCrossfade(next)
                 UserDefaults.standard.set(next, forKey: "crossfade")
                 self.navigator.replaceCurrentItems(self.settingsMenu())
             },
@@ -482,7 +477,7 @@ final class AppModel {
     private func cycleRepeat() {
         let all = PlaybackEngine.RepeatMode.allCases
         let next = all[((all.firstIndex(of: engine.repeatMode) ?? 0) + 1) % all.count]
-        engine.repeatMode = next
+        engine.setRepeatMode(next)
         UserDefaults.standard.set(next.rawValue, forKey: "repeatMode")
     }
 
@@ -560,7 +555,7 @@ final class AppModel {
         case .hold: break
         }
         if event == .hold(.menu) {
-            nowPlayingMode = .volume
+            leaveScreen()
             jumpLetter = nil
             navigator.backToRoot()
             return
@@ -587,6 +582,29 @@ final class AppModel {
         }
     }
 
+    /// Leaving a page with MENU (pressed or held): keeps what was entered or recorded there.
+    private func leaveScreen() {
+        switch navigator.current.screen {
+        case .nowPlaying?:
+            nowPlayingMode = .volume
+            navigator.back()
+        case .alarmTime?:
+            alarmEditingMinutes = false
+            navigator.back()
+            changeAlarm { await $0.apply() }
+        case .voiceRecorder?:
+            let saved = recorder.stopAndSave()
+            navigator.back()
+            navigator.replaceCurrentItems(voiceMemoMenu())
+            if saved { showToast("Sprachmemo gesichert") }
+        case .note?:
+            noteOffset = 0
+            navigator.back()
+        default:
+            navigator.back()
+        }
+    }
+
     private func handleStopwatch(_ event: WheelEvent) {
         switch event {
         case .press(.playPause): stopwatch.toggle()
@@ -607,14 +625,7 @@ final class AppModel {
         case .press(.center):
             alarmEditingMinutes.toggle()
         case .press(.menu):
-            alarmEditingMinutes = false
-            navigator.back()
-            navigator.replaceCurrentItems(alarmMenu())
-            Task {
-                await self.alarm.apply()
-                self.reportAlarm()
-                self.navigator.replaceCurrentItems(self.alarmMenu())
-            }
+            leaveScreen()
         default:
             handleTransport(event)
         }
@@ -632,11 +643,9 @@ final class AppModel {
                 }
             }
         case .press(.menu):
-            let saved = recorder.stopAndSave()
-            navigator.back()
-            navigator.replaceCurrentItems(voiceMemoMenu())
-            if saved { showToast("Sprachmemo gesichert") }
-        default: break
+            leaveScreen()
+        default:
+            break
         }
     }
 
@@ -645,8 +654,7 @@ final class AppModel {
         case .rotate(let steps):
             noteOffset = min(max(noteOffset + CGFloat(steps) * 18, 0), noteMaxOffset)
         case .press(.menu):
-            noteOffset = 0
-            navigator.back()
+            leaveScreen()
         default:
             handleTransport(event)
         }
@@ -663,7 +671,11 @@ final class AppModel {
             jumpLetter = nil
             navigator.back()
         case .hold(.center):
-            if let track = navigator.selectedItem?.track { showTrackOptions(track) } else { navigator.selectedItem?.onHold?() }
+            if let track = navigator.selectedItem?.track {
+                showTrackOptions(track)
+            } else {
+                navigator.selectedItem?.onHold?()
+            }
         default:
             handleTransport(event)
         }
@@ -688,6 +700,7 @@ final class AppModel {
             switch nowPlayingMode {
             case .volume:
                 scrubPosition = engine.currentTime
+                scrubTrackID = engine.current?.id
                 nowPlayingMode = .scrub
             case .scrub:
                 nowPlayingMode = .rating
@@ -698,8 +711,7 @@ final class AppModel {
         case .hold(.center):
             if let track = engine.current { addToOnTheGo(track) }
         case .press(.menu):
-            nowPlayingMode = .volume
-            navigator.back()
+            leaveScreen()
         default:
             handleTransport(event)
         }
@@ -780,29 +792,17 @@ final class AppModel {
 
     /// Fast spinning in a long list switches to jumping by first letter, like the original.
     private func rotateList(by steps: Int) {
-        let items = navigator.current.items
+        let page = navigator.current
         let now = Date()
         recentSteps = recentSteps.filter { now.timeIntervalSince($0) < 0.35 } + [now]
 
-        if jumpLetter == nil, items.count >= 25, recentSteps.count >= 6,
-           let selected = navigator.selectedItem {
-            jumpLetter = Self.initial(of: selected.title)
-        }
-        guard let letter = jumpLetter else {
+        guard page.items.count >= 25, jumpLetter != nil || recentSteps.count >= 6 else {
             navigator.move(by: steps)
             return
         }
-        var letters: [String] = []
-        for item in items {
-            let l = Self.initial(of: item.title)
-            if letters.last != l, !letters.contains(l) { letters.append(l) }
-        }
-        let position = letters.firstIndex(of: letter) ?? 0
-        let target = letters[min(max(position + steps, 0), letters.count - 1)]
-        jumpLetter = target
-        if let index = items.firstIndex(where: { Self.initial(of: $0.title) == target }) {
-            navigator.setSelection(index)
-        }
+        let target = Self.jumpTarget(in: page.items, from: page.selection, steps: steps)
+        navigator.setSelection(target)
+        jumpLetter = Self.initial(of: page.items[target].title)
         jumpGeneration += 1
         let generation = jumpGeneration
         Task {
@@ -814,13 +814,36 @@ final class AppModel {
         }
     }
 
+    /// Row where the next group of titles with the same initial starts (or the previous one).
+    /// Works from the current row, so lists in their own order never jump the wrong way.
+    static func jumpTarget(in items: [MenuItem], from start: Int, steps: Int) -> Int {
+        func groupStart(_ row: Int) -> Int {
+            let letter = initial(of: items[row].title)
+            var first = row
+            while first > 0, initial(of: items[first - 1].title) == letter { first -= 1 }
+            return first
+        }
+        var row = start
+        for _ in 0..<abs(steps) {
+            if steps > 0 {
+                let letter = initial(of: items[row].title)
+                guard let next = items[row...].firstIndex(where: { initial(of: $0.title) != letter }) else { break }
+                row = next
+            } else {
+                let first = groupStart(row)
+                row = first > 0 ? groupStart(first - 1) : 0
+            }
+        }
+        return row
+    }
+
     static func initial(of title: String) -> String {
         let folded = title.folding(options: [.caseInsensitive, .diacriticInsensitive], locale: nil)
         guard let first = folded.uppercased().first, first.isLetter else { return "#" }
         return String(first)
     }
 
-    /// Like the original: spulen and stars fall back to the volume bar after a few idle seconds.
+    /// Like the original: scrubbing and stars fall back to the volume bar after a few idle seconds.
     private func scheduleModeReset() {
         modeGeneration += 1
         let generation = modeGeneration
@@ -831,13 +854,21 @@ final class AppModel {
         }
     }
 
+    /// The position marker belongs to one track: when the next one starts, show its own position.
+    private func leaveScrubIfTrackChanged() {
+        guard nowPlayingMode == .scrub, scrubTrackID != engine.current?.id else { return }
+        nowPlayingMode = .volume
+    }
+
     /// Seeks once the wheel rests for a moment, instead of on every tick.
     private func scheduleScrubSeek() {
         scrubGeneration += 1
         let generation = scrubGeneration
+        let trackID = engine.current?.id
         Task {
             try? await Task.sleep(for: .milliseconds(300))
-            guard generation == self.scrubGeneration else { return }
+            // The next track may have started in the meantime.
+            guard generation == self.scrubGeneration, trackID == self.engine.current?.id else { return }
             self.engine.seek(to: self.scrubPosition)
         }
     }

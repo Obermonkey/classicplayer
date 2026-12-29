@@ -7,15 +7,13 @@ import UIKit
 @MainActor
 @Observable
 final class MusicLibrary {
-    struct Folder: Identifiable {
-        var id: String { path }
+    struct Folder {
         let name: String
         let path: String
     }
 
     /// One entry per album, used by Cover Flow.
-    struct AlbumEntry: Identifiable {
-        var id: String { name + "\u{1F}" + artist }
+    struct AlbumEntry {
         let name: String
         let artist: String
         let cover: Track
@@ -30,11 +28,7 @@ final class MusicLibrary {
 
     @ObservationIgnored private let artworkCache = NSCache<NSString, UIImage>()
 
-    private static var cacheURL: URL {
-        let dir = FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask)[0]
-        try? FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
-        return dir.appendingPathComponent("library.json")
-    }
+    private static var cacheURL: URL { MusicStorage.supportFile("library.json") }
 
     init() {
         if let data = try? Data(contentsOf: Self.cacheURL),
@@ -46,8 +40,9 @@ final class MusicLibrary {
     }
 
     private func rebuildPlaylists() {
+        let index = M3UPlaylist.TrackIndex(tracks)
         playlists = M3UPlaylist.findFiles()
-            .compactMap { M3UPlaylist.load($0, tracks: tracks) }
+            .compactMap { M3UPlaylist.load($0, index: index) }
             .sorted { Self.ordered($0.name, $1.name) }
     }
 
@@ -81,12 +76,14 @@ final class MusicLibrary {
     /// (copying files in changes them) and the last scan is less than 30 minutes old.
     func scanIfChanged() async {
         let fingerprint = await Task.detached(priority: .utility) { Self.folderFingerprint() }.value
+        guard !isScanning else { return }
         if fingerprint == lastFingerprint, Date().timeIntervalSince(lastScan) < 30 * 60 { return }
         await scan()
     }
 
     @ObservationIgnored private var lastFingerprint = ""
     @ObservationIgnored private var lastScan = Date.distantPast
+    @ObservationIgnored private var scanRequested = false
 
     nonisolated static func folderFingerprint() -> String {
         let fm = FileManager.default
@@ -106,9 +103,19 @@ final class MusicLibrary {
     }
 
     /// Re-reads the folder. Unchanged files are taken from the cache, so this is fast.
+    /// A request during a running scan (e.g. after an import) starts another pass afterwards.
     func scan() async {
+        scanRequested = true
         guard !isScanning else { return }
         isScanning = true
+        while scanRequested {
+            scanRequested = false
+            await readFolder()
+        }
+        isScanning = false
+    }
+
+    private func readFolder() async {
         lastFingerprint = await Task.detached(priority: .utility) { Self.folderFingerprint() }.value
         lastScan = Date()
         let previous = Dictionary(tracks.map { ($0.id, $0) }, uniquingKeysWith: { a, _ in a })
@@ -119,13 +126,13 @@ final class MusicLibrary {
             if let old = previous[file.id], old.modified == file.modified, old.fileSize == file.size {
                 result.append(old)
             } else {
+                artworkCache.removeObject(forKey: file.id as NSString)
                 result.append(await Self.readTrack(file: file))
             }
         }
         tracks = result
         rebuildAlbums()
         rebuildPlaylists()
-        isScanning = false
         if let data = try? JSONEncoder().encode(result) {
             try? data.write(to: Self.cacheURL, options: .atomic)
         }
@@ -147,7 +154,7 @@ final class MusicLibrary {
         var files: [FileInfo] = []
         for case let url as URL in enumerator {
             // Voice memos live in their own folder and do not belong to the music library.
-            if url.pathComponents.contains("Sprachmemos") { continue }
+            if url.pathComponents.contains(MusicStorage.memoFolderName) { continue }
             guard MusicStorage.audioExtensions.contains(url.pathExtension.lowercased()),
                   let values = try? url.resourceValues(forKeys: Set(keys)),
                   values.isRegularFile == true else { continue }
@@ -298,6 +305,12 @@ final class MusicLibrary {
         return ordered(a.id, b.id)
     }
 
+    /// The tracks for saved ids in the same order; files deleted in the meantime are left out.
+    func tracks(ids: [String]) -> [Track] {
+        let byID = Dictionary(tracks.map { ($0.id, $0) }, uniquingKeysWith: { a, _ in a })
+        return ids.compactMap { byID[$0] }
+    }
+
     var allTracksSorted: [Track] { tracks.sorted { Self.ordered($0.title, $1.title) } }
 
     var artists: [String] { Set(tracks.map(\.artist)).sorted(by: Self.ordered) }
@@ -337,10 +350,5 @@ final class MusicLibrary {
 
     func tracks(inFolder path: String) -> [Track] {
         tracks.filter { $0.folder == path }.sorted { Self.ordered($0.id, $1.id) }
-    }
-
-    func tracksRecursively(in path: String) -> [Track] {
-        tracks.filter { $0.folder == path || $0.folder.hasPrefix(path + "/") }
-            .sorted { Self.ordered($0.id, $1.id) }
     }
 }

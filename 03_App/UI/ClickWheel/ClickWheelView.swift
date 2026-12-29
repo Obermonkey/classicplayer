@@ -6,8 +6,10 @@ import UIKit
 struct ClickWheelView: View {
     let diameter: CGFloat
     let theme: PlayerTheme
-    var stepAngle: Double = WheelGeometry.stepAngle
-    var hapticIntensity: CGFloat = 0.7
+    /// Rotation per list step in radians.
+    let stepAngle: Double
+    /// Strength of the tick per step, 0 = off.
+    let hapticIntensity: CGFloat
     let onEvent: (WheelEvent) -> Void
 
     @State private var lastAngle: Double?
@@ -17,6 +19,9 @@ struct ClickWheelView: View {
     @State private var touchActive = false
     @State private var holdFired = false
     @State private var holdTask: Task<Void, Never>?
+    @State private var touchID = 0
+    /// Falls back to false even if iOS takes the touch away (then onEnded is not called).
+    @GestureState private var fingerDown = false
 
     /// Tick per step: a light impact at 0.7 is about 10 % stronger than the system
     /// selection tick used before (user feedback 12.12.2026).
@@ -75,6 +80,9 @@ struct ClickWheelView: View {
         .frame(width: diameter, height: diameter)
         .contentShape(Circle())
         .gesture(dragGesture)
+        .onChange(of: fingerDown) { _, down in
+            if !down { touchLost() }
+        }
         .accessibilityElement()
         .accessibilityLabel("Steuerrad")
     }
@@ -101,6 +109,7 @@ struct ClickWheelView: View {
 
     private var dragGesture: some Gesture {
         DragGesture(minimumDistance: 0, coordinateSpace: .local)
+            .updating($fingerDown) { _, down, _ in down = true }
             .onChanged { value in
                 if !touchActive { touchBegan(at: value.startLocation) }
                 let r = WheelGeometry.distanceFromCenter(value.location, diameter: diameter)
@@ -131,17 +140,33 @@ struct ClickWheelView: View {
                     if hapticIntensity > 0 { press.impactOccurred() }
                     onEvent(.press(button))
                 }
-                touchActive = false
-                holdFired = false
-                lastAngle = nil
-                pendingRotation = 0
-                totalRotation = 0
-                pressedButton = nil
+                resetTouch()
             }
+    }
+
+    private func resetTouch() {
+        touchActive = false
+        holdFired = false
+        lastAngle = nil
+        pendingRotation = 0
+        totalRotation = 0
+        pressedButton = nil
+    }
+
+    /// The finger is up. Normally onEnded has cleaned up already; if iOS cancelled the touch,
+    /// a held button would otherwise keep repeating.
+    private func touchLost() {
+        holdTask?.cancel()
+        let id = touchID
+        Task { @MainActor in
+            try? await Task.sleep(for: .milliseconds(100))
+            if touchActive, touchID == id { resetTouch() }
+        }
     }
 
     private func touchBegan(at point: CGPoint) {
         touchActive = true
+        touchID += 1
         tick.prepare()
         press.prepare()
         let button = WheelGeometry.button(at: point, diameter: diameter)

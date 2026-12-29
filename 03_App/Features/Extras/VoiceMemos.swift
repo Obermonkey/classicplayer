@@ -10,8 +10,7 @@ import SwiftUI
 final class VoiceMemoRecorder {
     enum State { case idle, recording, paused }
 
-    static let folderName = "Sprachmemos"
-    static var folder: URL { MusicStorage.root.appendingPathComponent(folderName, isDirectory: true) }
+    static var folder: URL { MusicStorage.root.appendingPathComponent(MusicStorage.memoFolderName, isDirectory: true) }
 
     private(set) var state: State = .idle
     var errorMessage: String?
@@ -61,7 +60,6 @@ final class VoiceMemoRecorder {
     }
 
     /// Stops and keeps the file. Returns true if something was saved.
-    @discardableResult
     func stopAndSave() -> Bool {
         guard let r = recorder else { return false }
         r.stop()
@@ -86,7 +84,7 @@ final class VoiceMemoRecorder {
             .filter { MusicStorage.audioExtensions.contains($0.pathExtension.lowercased()) }
             .map { url in
                 let values = try? url.resourceValues(forKeys: Set(keys))
-                return Track(id: "\(folderName)/\(url.lastPathComponent)",
+                return Track(id: "\(MusicStorage.memoFolderName)/\(url.lastPathComponent)",
                              title: url.deletingPathExtension().lastPathComponent,
                              artist: "Sprachmemo", album: "Sprachmemos", genre: "",
                              trackNumber: 0, duration: 0,

@@ -16,12 +16,10 @@ enum WheelEvent: Equatable {
     case hold(WheelButton)
 }
 
-/// Pure math for the wheel, kept free of UI so it can be unit tested later.
+/// Pure math for the wheel, kept free of UI.
 enum WheelGeometry {
     /// Radius of the center button relative to the wheel diameter.
     static let centerRadiusRatio: CGFloat = 0.18
-    /// One list step per 15 degrees of rotation (24 steps per turn).
-    static let stepAngle: Double = .pi / 12
 
     /// Angle of a point around the wheel center in radians.
     /// 0 = right, +pi/2 = down (screen coordinates, so clockwise is positive).

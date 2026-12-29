@@ -14,10 +14,11 @@ final class Stopwatch {
     private var lapStart: Double = 0
 
     func elapsed(at date: Date = Date()) -> Double {
-        accumulated + (startDate.map { date.timeIntervalSince($0) } ?? 0)
+        // The screen may pass a date just before the start; never show a negative time.
+        accumulated + (startDate.map { max(date.timeIntervalSince($0), 0) } ?? 0)
     }
 
-    func currentLap(at date: Date = Date()) -> Double { elapsed(at: date) - lapStart }
+    func currentLap(at date: Date = Date()) -> Double { max(elapsed(at: date) - lapStart, 0) }
 
     func toggle() {
         if isRunning {

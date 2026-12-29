@@ -35,7 +35,7 @@ struct CoverFlowView: View {
                     MarqueeText(text: albums[selected].name, size: 15, alignment: .center)
                         .padding(.horizontal, 12)
                     MarqueeText(text: albums[selected].artist, size: 13, weight: .medium, alignment: .center)
-                        .foregroundStyle(theme.screenText.opacity(0.65))
+                        .foregroundStyle(.white.opacity(0.65))
                         .padding(.horizontal, 12)
                 }
                 .frame(width: geo.size.width, height: geo.size.height)

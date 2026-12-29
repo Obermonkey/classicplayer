@@ -6,6 +6,15 @@ enum MusicStorage {
     static let audioExtensions: Set<String> = ["mp3", "m4a", "aac", "alac", "wav", "aif", "aiff", "flac", "caf"]
     static let imageExtensions: Set<String> = ["jpg", "jpeg", "png"]
     static let playlistExtensions: Set<String> = ["m3u", "m3u8"]
+    /// Folder of the voice memos; not part of the music library.
+    static let memoFolderName = "Sprachmemos"
+
+    /// File for the app's own data (caches, saved queue), not visible to the user.
+    static func supportFile(_ name: String) -> URL {
+        let folder = FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask)[0]
+        try? FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+        return folder.appendingPathComponent(name)
+    }
 }
 
 /// One audio file with the tags we need for the menus.

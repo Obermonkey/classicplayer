@@ -24,20 +24,15 @@ struct PlayerTheme {
         }
     }
 
-    let name: String
     /// Front plate (anodized metal).
     let body: LinearGradient
     /// Base tone of the front plate, used for bevels and the gap around the wheel.
     let bodyTone: Double
     let wheel: Color
-    let wheelEdge: Color
     let wheelLabel: Color
     let center: LinearGradient
     let centerPressed: LinearGradient
-    let screenBackground: Color
     let screenText: Color
-    let header: LinearGradient
-    let headerText: Color
     var highlight: LinearGradient
     var highlightText: Color
 
@@ -58,66 +53,45 @@ struct PlayerTheme {
                        startPoint: .top, endPoint: .bottom)
     }
 
-    private static let blueHighlight = LinearGradient(
+    static let blueHighlight = LinearGradient(
         colors: [Color(red: 0.36, green: 0.62, blue: 0.95), Color(red: 0.16, green: 0.42, blue: 0.82)],
         startPoint: .top, endPoint: .bottom)
 
-    private static let headerGradient = LinearGradient(
-        colors: [Color(white: 0.93), Color(white: 0.78)],
-        startPoint: .top, endPoint: .bottom)
-
-    private static let screenBG = Color(red: 0.96, green: 0.97, blue: 0.98)
-
     /// Default (user feedback 12.12.2026): grey metallic body, dark wheel, metallic center button.
     static let graphite = PlayerTheme(
-        name: "Graphit",
         body: metal(0.55),
         bodyTone: 0.55,
         wheel: Color(white: 0.09),
-        wheelEdge: Color(white: 0.20),
         wheelLabel: Color(white: 0.82),
         center: metal(0.55),
         centerPressed: pressed(0.55),
-        screenBackground: screenBG,
         screenText: Color(white: 0.08),
-        header: headerGradient,
-        headerText: Color(white: 0.10),
         highlight: blueHighlight,
         highlightText: .white
     )
 
     /// Light anodized silver with a white wheel and grey labels.
     static let silver = PlayerTheme(
-        name: "Silber",
         body: metal(0.80, spread: 0.07),
         bodyTone: 0.80,
         wheel: Color(white: 0.96),
-        wheelEdge: Color(white: 0.78),
         wheelLabel: Color(white: 0.62),
         center: metal(0.84, spread: 0.05),
         centerPressed: pressed(0.84),
-        screenBackground: screenBG,
         screenText: Color(white: 0.08),
-        header: headerGradient,
-        headerText: Color(white: 0.10),
         highlight: blueHighlight,
         highlightText: .white
     )
 
     /// Deep black anodized front, black wheel, light grey labels.
     static let black = PlayerTheme(
-        name: "Schwarz",
         body: metal(0.17, spread: 0.05),
         bodyTone: 0.17,
         wheel: Color(white: 0.05),
-        wheelEdge: Color(white: 0.14),
         wheelLabel: Color(white: 0.72),
         center: metal(0.16, spread: 0.05),
         centerPressed: pressed(0.22),
-        screenBackground: screenBG,
         screenText: Color(white: 0.08),
-        header: headerGradient,
-        headerText: Color(white: 0.10),
         highlight: blueHighlight,
         highlightText: .white
     )

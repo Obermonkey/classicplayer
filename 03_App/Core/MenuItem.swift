@@ -15,7 +15,7 @@ enum ScreenKind: Equatable {
 }
 
 /// One row in a menu. Submenus are built lazily, so lists always show the current library.
-struct MenuItem: Identifiable {
+struct MenuItem {
     enum Kind {
         case submenu(() -> [MenuItem])
         case action(() -> Void)
@@ -23,15 +23,14 @@ struct MenuItem: Identifiable {
         case placeholder
     }
 
-    let id = UUID()
     let title: String
     let kind: Kind
     /// Optional small symbol in front of the title (search results).
-    var icon: String? = nil
-    /// The track behind a song row, used for "add to On-The-Go".
-    var track: Track? = nil
+    var icon: String?
+    /// The track behind a song row, used for the choice when the center is held.
+    var track: Track?
     /// Optional action when the center button is held on this row (e.g. remove a clock).
-    var onHold: (() -> Void)? = nil
+    var onHold: (() -> Void)?
 
     /// Rows that lead somewhere show an arrow, like the original.
     var showsArrow: Bool {

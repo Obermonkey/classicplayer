@@ -11,12 +11,12 @@ struct PlayerView: View {
         return GeometryReader { geo in
             let width = geo.size.width
             let wheelDiameter = min(width * 0.82, geo.size.height * 0.44)
-            // Wheel stays where it was in 0.5.0 (centered below a 26 pt-inset display);
-            // the display itself is a bit larger now, so the gap to the wheel shrinks.
-            let oldScreenBottom = 22 + (width - 52) * 0.75 + 10
-            let wheelTop = oldScreenBottom + max((geo.size.height - oldScreenBottom - wheelDiameter) / 2, 12)
-            // Display in 4:3 like the original, set into the front plate (DisplayWindow).
-            // The LCD keeps its size and position from 0.5.2; glass and bevel add 8 pt per side.
+            // The wheel is centered in the area below this line. The line lies slightly above
+            // the lower edge of the display, so the gap between display and wheel stays small.
+            let wheelArea = 22 + (width - 52) * 0.75 + 10
+            let wheelTop = wheelArea + max((geo.size.height - wheelArea - wheelDiameter) / 2, 12)
+            // Display in 4:3 like the original, set into the front plate (DisplayWindow);
+            // glass and bevel add `frameInset` on each side.
             let screenWidth = width - 2 * 16
             let frameInset: CGFloat = 8
             let screenTop: CGFloat = 27 - frameInset

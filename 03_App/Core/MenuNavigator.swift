@@ -37,21 +37,17 @@ final class MenuNavigator {
     var current: Page { stack[stack.count - 1] }
     var isAtRoot: Bool { stack.count == 1 }
 
-    /// Moves the highlight. Returns true if it actually moved.
-    @discardableResult
-    func move(by steps: Int) -> Bool {
+    /// Moves the highlight, stopping at both ends.
+    func move(by steps: Int) {
         let page = current
-        guard !page.items.isEmpty else { return false }
-        let target = min(max(page.selection + steps, 0), page.items.count - 1)
-        guard target != page.selection else { return false }
-        stack[stack.count - 1].selection = target
-        return true
+        guard !page.items.isEmpty else { return }
+        setSelection(min(max(page.selection + steps, 0), page.items.count - 1))
     }
 
-    /// Jumps the highlight to a row (fast scroll by letter).
+    /// Puts the highlight on a row.
     func setSelection(_ index: Int) {
-        let items = current.items
-        guard items.indices.contains(index) else { return }
+        let page = current
+        guard index != page.selection, page.items.indices.contains(index) else { return }
         stack[stack.count - 1].selection = index
     }
 
@@ -62,9 +58,7 @@ final class MenuNavigator {
 
     /// Opens or runs the highlighted entry.
     func select() {
-        let page = current
-        guard page.items.indices.contains(page.selection) else { return }
-        let item = page.items[page.selection]
+        guard let item = selectedItem else { return }
         switch item.kind {
         case .submenu(let make):
             push(title: item.title, content: .list(make()))
@@ -73,7 +67,7 @@ final class MenuNavigator {
         case .screen(let kind):
             push(title: item.title, content: .screen(kind))
         case .placeholder:
-            push(title: item.title, content: .message("\(item.title) kommt bald"))
+            push(title: item.title, content: .message("\(item.title): kommt bald"))
         }
     }
 
@@ -97,9 +91,13 @@ final class MenuNavigator {
 
     /// Rebuilds the current list (e.g. after a setting changed its label), keeping the highlight.
     func replaceCurrentItems(_ items: [MenuItem]) {
-        let last = stack.count - 1
-        let selection = stack[last].selection
-        stack[last].content = .list(items)
-        stack[last].selection = min(selection, max(items.count - 1, 0))
+        replaceItems(items, onPage: current.id)
+    }
+
+    /// Same for a certain page; does nothing if the user has left it in the meantime.
+    func replaceItems(_ items: [MenuItem], onPage id: UUID) {
+        guard let position = stack.firstIndex(where: { $0.id == id }) else { return }
+        stack[position].content = .list(items)
+        stack[position].selection = min(stack[position].selection, max(items.count - 1, 0))
     }
 }

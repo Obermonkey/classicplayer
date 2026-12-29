@@ -31,9 +31,9 @@ final class PlaybackEngine {
     private(set) var isPlaying = false
     private(set) var currentTime: Double = 0
     private(set) var duration: Double = 0
-    var repeatMode: RepeatMode = .off
+    private(set) var repeatMode: RepeatMode = .off
     /// 0 = off (gapless). Otherwise seconds of overlap between tracks.
-    var crossfadeSeconds: Double = 0
+    private(set) var crossfadeSeconds: Double = 0
     private(set) var eqPreset: EQPreset = .off
     private(set) var normalizeLoudness = false
 
@@ -78,7 +78,24 @@ final class PlaybackEngine {
         observeSystem()
     }
 
-    // MARK: Sound settings
+    // MARK: Settings
+
+    func setRepeatMode(_ mode: RepeatMode) {
+        repeatMode = mode
+        reschedulePrepared()
+    }
+
+    func setCrossfade(_ seconds: Double) {
+        crossfadeSeconds = seconds
+        reschedulePrepared()
+    }
+
+    /// The following title is already scheduled in the last seconds of a track. If the
+    /// queue or a setting changes then, the current track is scheduled again without it.
+    private func reschedulePrepared() {
+        guard deck.prepared != nil else { return }
+        startTrack(at: index, playing: isPlaying, from: currentTime)
+    }
 
     func setEQ(_ preset: EQPreset) {
         eqPreset = preset
@@ -129,10 +146,9 @@ final class PlaybackEngine {
             first = 0
         }
         // Titles marked "Als Nächstes" stay: they follow the chosen title, then the new list.
-        let pending = upNextEnd > index + 1 && upNextEnd <= queue.count
-            ? Array(queue[(index + 1)..<upNextEnd]) : []
+        let pending = Array(queue[upNext])
         q.insert(contentsOf: pending, at: first + 1)
-        upNextEnd = first + 1 + pending.count
+        upNext = (first + 1)..<(first + 1 + pending.count)
         queue = q
         queueVersion += 1
         startTrack(at: first, playing: true, from: bookmarkStart(first))
@@ -140,8 +156,16 @@ final class PlaybackEngine {
 
     // MARK: Als Nächstes
 
-    /// End (exclusive) of the titles marked "Als Nächstes" behind the current one.
-    @ObservationIgnored private var upNextEnd = 0
+    /// Queue positions of the marked titles that have not been played yet.
+    @ObservationIgnored private var upNext = 0..<0
+
+    /// Changes the current position; marked titles that were reached or skipped are done.
+    private func moveTo(_ newIndex: Int) {
+        index = newIndex
+        if newIndex >= upNext.lowerBound {
+            upNext = min(newIndex + 1, upNext.upperBound)..<upNext.upperBound
+        }
+    }
 
     /// Plays the track after the current one; several marked tracks line up in order.
     func playNext(_ track: Track) {
@@ -149,17 +173,11 @@ final class PlaybackEngine {
             play(queue: [track], startAt: 0, shuffled: false)
             return
         }
-        let position = min(max(upNextEnd, index + 1), queue.count)
+        let position = upNext.isEmpty ? index + 1 : upNext.upperBound
         queue.insert(track, at: position)
-        upNextEnd = position + 1
+        upNext = (upNext.isEmpty ? position : upNext.lowerBound)..<(position + 1)
         queueVersion += 1
-        if fading {
-            // The next title is already fading in; nothing scheduled to replace.
-        } else if deck.prepared != nil {
-            // The old next title was already scheduled (last seconds): schedule again.
-            startTrack(at: index, playing: isPlaying, from: currentTime)
-            return
-        }
+        reschedulePrepared()
         onChange?()
     }
 
@@ -169,7 +187,8 @@ final class PlaybackEngine {
 
     func pause() {
         guard isPlaying else { return }
-        for d in decks { d.player.pause() }
+        if fading { finishFade() }
+        deck.player.pause()
         isPlaying = false
         stopTimer()
         onChange?()
@@ -184,17 +203,11 @@ final class PlaybackEngine {
             startTrack(at: index, playing: true, from: currentTime)
             return
         }
-        do {
-            try startEngineIfNeeded()
-            deck.player.play()
-            if fading { decks[1 - active].player.play() }
-            isPlaying = true
-            idleGeneration += 1
-            startTimer()
-            onChange?()
-        } catch {
-            startTrack(at: index, playing: true, from: currentTime)
-        }
+        deck.player.play()
+        isPlaying = true
+        idleGeneration += 1
+        startTimer()
+        onChange?()
     }
 
     func next() {
@@ -229,7 +242,17 @@ final class PlaybackEngine {
     // MARK: Scheduling
 
     private func startTrack(at newIndex: Int, playing: Bool, from time: Double) {
-        guard queue.indices.contains(newIndex) else {
+        // Unreadable or empty files are skipped.
+        var target = newIndex
+        var opened: AVAudioFile?
+        while opened == nil, queue.indices.contains(target) {
+            if let file = try? AVAudioFile(forReading: queue[target].url), file.length > 0 {
+                opened = file
+            } else {
+                target += 1
+            }
+        }
+        guard let f = opened else {
             stopAtEnd()
             return
         }
@@ -239,44 +262,45 @@ final class PlaybackEngine {
             d.player.stop()
             d.prepared = nil
         }
-        index = newIndex
+        moveTo(target)
         let d = deck
+        let rate = f.processingFormat.sampleRate
+        duration = Double(f.length) / rate
+        let startTime = target == newIndex ? time : 0
+        let startFrame = min(max(AVAudioFramePosition(startTime * rate), 0), f.length - 1)
+        d.segmentStart = startFrame
+        d.timelineOffset = 0
+        currentTime = Double(startFrame) / rate
+        connect(d, format: f.processingFormat)
+        updateGain()
         do {
-            let f = try AVAudioFile(forReading: queue[newIndex].url)
-            try connect(d, format: f.processingFormat)
             try startEngineIfNeeded()
-            d.file = f
-            d.player.volume = 1
-            decks[1 - active].player.volume = 0
-            let rate = f.processingFormat.sampleRate
-            duration = Double(f.length) / rate
-            let startFrame = min(max(AVAudioFramePosition(time * rate), 0), max(f.length - 1, 0))
-            d.segmentStart = startFrame
-            d.timelineOffset = 0
-            currentTime = Double(startFrame) / rate
-            schedule(f, on: active, from: startFrame, index: newIndex)
-            prepareTried = false
-            updateGain()
-            measureIfNeeded(queue[newIndex])
-            if playing {
-                d.player.play()
-                isPlaying = true
-                idleGeneration += 1
-                startTimer()
-            } else {
-                isPlaying = false
-                stopTimer()
-                scheduleIdleStop()
-            }
-            onChange?()
         } catch {
-            // Unreadable file: skip it.
-            if newIndex + 1 < queue.count {
-                startTrack(at: newIndex + 1, playing: playing, from: 0)
-            } else {
-                stopAtEnd()
-            }
+            // No audio right now (e.g. during a call): stay paused on this track.
+            // Without a file, resume() starts it again from here.
+            d.file = nil
+            isPlaying = false
+            stopTimer()
+            onChange?()
+            return
         }
+        d.file = f
+        d.player.volume = 1
+        decks[1 - active].player.volume = 0
+        schedule(f, on: active, from: startFrame, index: target)
+        prepareTried = false
+        measureIfNeeded(queue[target])
+        if playing {
+            d.player.play()
+            isPlaying = true
+            idleGeneration += 1
+            startTimer()
+        } else {
+            isPlaying = false
+            stopTimer()
+            scheduleIdleStop()
+        }
+        onChange?()
     }
 
     private func schedule(_ f: AVAudioFile, on deckIndex: Int, from startFrame: AVAudioFramePosition, index trackIndex: Int) {
@@ -298,9 +322,8 @@ final class PlaybackEngine {
         return nil
     }
 
-    /// Gapless: schedules the following track right behind the current one on the same deck.
-    /// Gapless: the following track is scheduled only in the last seconds of the current one,
-    /// so "Als Nächstes" can still change what comes next until then.
+    /// Gapless: the following track is scheduled right behind the current one on the same deck,
+    /// but only in its last seconds, so "Als Nächstes" can still change what comes next until then.
     @ObservationIgnored private var prepareTried = false
     static let prepareLeadTime: Double = 15
 
@@ -309,7 +332,9 @@ final class PlaybackEngine {
         prepareTried = true
         guard crossfadeSeconds == 0,
               let n = upcomingIndex,
-              let f = try? AVAudioFile(forReading: queue[n].url),
+              // A bookmarked track starts in the middle; segmentFinished() takes care of it.
+              bookmarkStart(n) == 0,
+              let f = try? AVAudioFile(forReading: queue[n].url), f.length > 0,
               f.processingFormat == deck.format else { return }
         schedule(f, on: active, from: 0, index: n)
         deck.prepared = (n, f)
@@ -325,7 +350,7 @@ final class PlaybackEngine {
             d.file = next.file
             d.segmentStart = 0
             d.prepared = nil
-            index = next.index
+            moveTo(next.index)
             duration = Double(next.file.length) / next.file.processingFormat.sampleRate
             currentTime = 0
             prepareTried = false
@@ -344,30 +369,29 @@ final class PlaybackEngine {
 
     private func beginCrossfade() {
         guard !fading, let n = upcomingIndex,
-              let f = try? AVAudioFile(forReading: queue[n].url) else { return }
+              let f = try? AVAudioFile(forReading: queue[n].url), f.length > 0 else { return }
         clearBookmark(at: index)
         let oldIndex = active
         let newIndex = 1 - active
         let newDeck = decks[newIndex]
-        do {
-            newDeck.player.stop()
-            try connect(newDeck, format: f.processingFormat)
-        } catch {
-            return
-        }
+        let rate = f.processingFormat.sampleRate
+        let startFrame = min(AVAudioFramePosition(bookmarkStart(n) * rate), f.length - 1)
+        newDeck.player.stop()
+        connect(newDeck, format: f.processingFormat)
         fading = true
         newDeck.file = f
-        newDeck.segmentStart = 0
+        newDeck.segmentStart = startFrame
         newDeck.timelineOffset = 0
         newDeck.prepared = nil
         newDeck.player.volume = 0
-        schedule(f, on: newIndex, from: 0, index: n)
+        schedule(f, on: newIndex, from: startFrame, index: n)
         newDeck.player.play()
 
         active = newIndex
-        index = n
-        duration = Double(f.length) / f.processingFormat.sampleRate
-        currentTime = 0
+        moveTo(n)
+        duration = Double(f.length) / rate
+        currentTime = Double(startFrame) / rate
+        prepareTried = false
         updateGain()
         measureIfNeeded(queue[n])
         onChange?()
@@ -382,11 +406,17 @@ final class PlaybackEngine {
                 self.decks[newIndex].player.volume = level
                 self.decks[oldIndex].player.volume = 1 - level
             }
-            guard fadeToken == self.token else { return }
-            self.decks[oldIndex].player.stop()
-            self.decks[oldIndex].file = nil
-            self.fading = false
+            self.finishFade()
         }
+    }
+
+    /// Ends a crossfade: only the new track stays, at full volume.
+    private func finishFade() {
+        fading = false
+        let old = decks[1 - active]
+        old.player.stop()
+        old.file = nil
+        deck.player.volume = 1
     }
 
     private func stopAtEnd() {
@@ -406,7 +436,7 @@ final class PlaybackEngine {
 
     // MARK: Engine and session
 
-    private func connect(_ d: Deck, format: AVAudioFormat) throws {
+    private func connect(_ d: Deck, format: AVAudioFormat) {
         guard format != d.format else { return }
         let bus = d === decks[0] ? 0 : 1
         engine.connect(d.player, to: deckMixer, fromBus: 0, toBus: bus, format: format)
@@ -537,6 +567,7 @@ final class PlaybackEngine {
     /// Loads a saved queue, paused at the saved position (like the original after waking up).
     func restore(queue saved: [Track], index savedIndex: Int, time: Double) {
         guard saved.indices.contains(savedIndex) else { return }
+        upNext = 0..<0
         queue = saved
         queueVersion += 1
         startTrack(at: savedIndex, playing: false, from: time)

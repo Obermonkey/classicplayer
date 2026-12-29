@@ -21,7 +21,7 @@ struct ScreenView: View {
                     let page = model.navigator.current
                     HStack(spacing: 0) {
                         VStack(spacing: 0) {
-                            StatusHeader(model: model, theme: theme)
+                            StatusHeader(model: model)
                             MenuListView(items: items, selection: page.selection, pageID: page.id, theme: theme)
                                 .frame(maxHeight: .infinity)
                         }
@@ -33,7 +33,7 @@ struct ScreenView: View {
                 }
             } else {
                 VStack(spacing: 0) {
-                    StatusHeader(model: model, theme: theme)
+                    StatusHeader(model: model)
                     content
                         .frame(maxWidth: .infinity, maxHeight: .infinity)
                         .clipped()
@@ -148,7 +148,10 @@ struct ScreenView: View {
 /// Light grey bar: page title left, small clock in the middle, play state and battery right.
 struct StatusHeader: View {
     let model: AppModel
-    let theme: PlayerTheme
+
+    private static let stateColor = LinearGradient(
+        colors: [Color(red: 0.45, green: 0.72, blue: 1.0), Color(red: 0.10, green: 0.42, blue: 0.85)],
+        startPoint: .top, endPoint: .bottom)
 
     var body: some View {
         HStack(spacing: 6) {
@@ -158,19 +161,9 @@ struct StatusHeader: View {
             HeaderClock()
             HStack(spacing: 6) {
                 if model.engine.current != nil {
-                    if model.engine.isPlaying {
-                        PlayIcon()
-                            .fill(LinearGradient(colors: [Color(red: 0.45, green: 0.72, blue: 1.0),
-                                                          Color(red: 0.10, green: 0.42, blue: 0.85)],
-                                                 startPoint: .top, endPoint: .bottom))
-                            .frame(width: 9, height: 10)
-                    } else {
-                        PauseIcon()
-                            .fill(LinearGradient(colors: [Color(red: 0.45, green: 0.72, blue: 1.0),
-                                                          Color(red: 0.10, green: 0.42, blue: 0.85)],
-                                                 startPoint: .top, endPoint: .bottom))
-                            .frame(width: 9, height: 10)
-                    }
+                    (model.engine.isPlaying ? AnyShape(PlayIcon()) : AnyShape(PauseIcon()))
+                        .fill(Self.stateColor)
+                        .frame(width: 9, height: 10)
                 }
                 BatteryView()
             }
@@ -271,7 +264,7 @@ struct MenuListView: View {
     let pageID: UUID
     let theme: PlayerTheme
     /// The playing track is marked in every list (user wish 14.12.2026).
-    var currentTrackID: String? = nil
+    var currentTrackID: String?
 
     var body: some View {
         GeometryReader { geo in

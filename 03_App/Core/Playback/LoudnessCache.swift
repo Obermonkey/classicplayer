@@ -8,11 +8,7 @@ enum LoudnessCache {
     static let target: Float = -16
     static let maxGain: Float = 9
 
-    private static var fileURL: URL {
-        let dir = FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask)[0]
-        try? FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
-        return dir.appendingPathComponent("loudness.json")
-    }
+    private static var fileURL: URL { MusicStorage.supportFile("loudness.json") }
 
     static func load() -> [String: Float] {
         guard let data = try? Data(contentsOf: fileURL),

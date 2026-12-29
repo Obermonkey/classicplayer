@@ -45,9 +45,12 @@ struct NoteView: View {
     let offset: CGFloat
     let onMaxOffset: (CGFloat) -> Void
 
+    /// Read once, not on every wheel step.
+    @State private var text = ""
+
     var body: some View {
         GeometryReader { geo in
-            Text(NotesStore.text(of: name))
+            Text(text)
                 .playerFont(14, .medium)
                 .foregroundStyle(Color.black)
                 .fixedSize(horizontal: false, vertical: true)
@@ -60,5 +63,6 @@ struct NoteView: View {
                 .offset(y: -offset)
         }
         .clipped()
+        .task(id: name) { text = NotesStore.text(of: name) }
     }
 }

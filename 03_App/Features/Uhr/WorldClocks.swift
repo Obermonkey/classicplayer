@@ -30,7 +30,8 @@ enum CityCatalog {
             City(name: "Denver", zone: "America/Denver"),
             City(name: "Los Angeles", zone: "America/Los_Angeles"),
             City(name: "Mexiko-Stadt", zone: "America/Mexico_City"),
-            City(name: "Miami", zone: "America/New_York"),
+            // Same time as New York; the alias keeps the two cities apart.
+            City(name: "Miami", zone: "US/Eastern"),
             City(name: "New York", zone: "America/New_York"),
             City(name: "Toronto", zone: "America/Toronto"),
             City(name: "Vancouver", zone: "America/Vancouver"),

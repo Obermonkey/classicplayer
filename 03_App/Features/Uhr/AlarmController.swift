@@ -69,6 +69,10 @@ final class AlarmController {
         defaults.set(hour, forKey: "alarmHour")
         defaults.set(minute, forKey: "alarmMinute")
         defaults.set(repeatMode.rawValue, forKey: "alarmRepeat")
+        let ringsOnce = isOn && repeatMode == .never
+        let time = DateComponents(hour: hour, minute: minute)
+        defaults.set(ringsOnce ? Calendar.current.nextDate(after: Date(), matching: time, matchingPolicy: .nextTime) : nil,
+                     forKey: "alarmDate")
 
         let manager = AlarmManager.shared
         try? manager.cancel(id: alarmID)
@@ -87,14 +91,14 @@ final class AlarmController {
             let alert = AlarmPresentation.Alert(title: "MyPod-Wecker", stopButton: stop)
             let attributes = AlarmAttributes<MyPodAlarmMetadata>(
                 presentation: AlarmPresentation(alert: alert), tintColor: .blue)
-            let time = Alarm.Schedule.Relative.Time(hour: hour, minute: minute)
+            let alarmTime = Alarm.Schedule.Relative.Time(hour: hour, minute: minute)
             let recurrence: Alarm.Schedule.Relative.Recurrence
             switch repeatMode {
             case .never: recurrence = .never
             case .daily: recurrence = .weekly([.monday, .tuesday, .wednesday, .thursday, .friday, .saturday, .sunday])
             case .weekdays: recurrence = .weekly([.monday, .tuesday, .wednesday, .thursday, .friday])
             }
-            let schedule = Alarm.Schedule.relative(Alarm.Schedule.Relative(time: time, repeats: recurrence))
+            let schedule = Alarm.Schedule.relative(Alarm.Schedule.Relative(time: alarmTime, repeats: recurrence))
             let configuration = AlarmManager.AlarmConfiguration<MyPodAlarmMetadata>.alarm(
                 schedule: schedule, attributes: attributes)
             _ = try await manager.schedule(id: alarmID, configuration: configuration)
@@ -103,6 +107,14 @@ final class AlarmController {
             defaults.set(false, forKey: "alarmOn")
             errorMessage = "Wecker konnte nicht gestellt werden"
         }
+    }
+
+    /// A one-time alarm that has rung is off again.
+    func checkExpired() {
+        guard isOn, repeatMode == .never,
+              let date = defaults.object(forKey: "alarmDate") as? Date, date < Date() else { return }
+        isOn = false
+        defaults.set(false, forKey: "alarmOn")
     }
 
     // MARK: Sleep timer
@@ -160,11 +172,7 @@ struct AlarmTimeView: View {
             .padding(.horizontal, 6)
             .foregroundStyle(selected ? Color.white : Color.black)
             .background {
-                if selected {
-                    Rectangle().fill(LinearGradient(colors: [Color(red: 0.36, green: 0.62, blue: 0.95),
-                                                             Color(red: 0.16, green: 0.42, blue: 0.82)],
-                                                    startPoint: .top, endPoint: .bottom))
-                }
+                if selected { Rectangle().fill(PlayerTheme.blueHighlight) }
             }
     }
 }
