@@ -62,3 +62,8 @@ Täglich statt alle 7 Tage, damit eine Woche Puffer bleibt, wenn ein Lauf scheit
 - Selbst signiertes LocalDevVPN geht nicht: VPN-Apps brauchen eine Berechtigung (Network Extension), die eine kostenlose Apple-ID nicht bekommt.
 - Weitere Rückfälle: Land der Wegwerf-Apple-ID ändern (Nutzerentscheidung) oder bezahlter Developer-Account (ADR-0005, Folgen).
 - Quellen: https://www.idownloadblog.com/?p=1004890 · https://github.com/Spidy123222/SideStore/blob/develop/README.md · https://sspai.com/post/103368 · https://apps.apple.com/us/app/wireguard/id1441195209
+
+## Nachtrag 29.12.2026: App läuft über die 7 Tage hinaus, solange sie nicht beendet wird
+- Beobachtung (Nutzer): Am 19.12. per Sideloadly installiert, seitdem nie beendet, nur im Geführten Zugriff und dauerhaft im Flugmodus. Am 29.12. (Tag 10) läuft MyPod weiter einwandfrei.
+- Vermutung, **nicht geprüft**: iOS prüft die Signatur vor allem beim App-Start. Der Flugmodus ist eher nicht die Ursache, weil das Ablaufdatum in der Signatur auf dem Gerät steht.
+- Risiko: Nach Neustart, leerem Akku, Absturz oder Beenden durch iOS startet die App voraussichtlich erst nach neuem Signieren wieder. Kein Ersatz für die Erneuerung (ADR-0005), nur ein Puffer.
