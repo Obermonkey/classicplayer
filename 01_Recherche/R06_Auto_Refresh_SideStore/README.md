@@ -67,3 +67,4 @@ Täglich statt alle 7 Tage, damit eine Woche Puffer bleibt, wenn ein Lauf scheit
 - Beobachtung (Nutzer): Am 19.12. per Sideloadly installiert, seitdem nie beendet, nur im Geführten Zugriff und dauerhaft im Flugmodus. Am 29.12. (Tag 10) läuft MyPod weiter einwandfrei.
 - Vermutung, **nicht geprüft**: iOS prüft die Signatur vor allem beim App-Start. Der Flugmodus ist eher nicht die Ursache, weil das Ablaufdatum in der Signatur auf dem Gerät steht.
 - Risiko: Nach Neustart, leerem Akku, Absturz oder Beenden durch iOS startet die App voraussichtlich erst nach neuem Signieren wieder. Kein Ersatz für die Erneuerung (ADR-0005), nur ein Puffer.
+- **Test 29.12.2026 (Nutzer), Vermutung bestätigt:** MyPod an Tag 10 beendet und neu geöffnet → iOS meldet „MyPod ist nicht mehr verfügbar“. Eine laufende App bleibt also über den Ablauf hinaus nutzbar, ein Neustart der App geht erst nach erneutem Signieren.
