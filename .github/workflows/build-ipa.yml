@@ -8,11 +8,11 @@ on:
   workflow_dispatch:
 jobs:
   build:
-    # Zwei Mac-Sorten gleichzeitig: Oft ist bei einer kein Runner frei. Eine fertige .ipa genügt.
+    # Vier Mac-Sorten gleichzeitig: Oft ist bei einzelnen kein Runner frei. Eine fertige .ipa genügt.
     strategy:
       fail-fast: false
       matrix:
-        runner: [macos-latest, macos-15-intel]
+        runner: [macos-latest, macos-15, macos-26-intel, macos-15-intel]
     runs-on: ${{ matrix.runner }}
     timeout-minutes: 40
     steps:
