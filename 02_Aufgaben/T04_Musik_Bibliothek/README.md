@@ -44,3 +44,4 @@ Der Testordner aus `00_Eingang/` und eine FLAC-Datei spielen lückenlos, auch be
   - Lange Titel mit gemerkter Position behalten sie auch, wenn sie automatisch als nächster Titel starten.
   - Spulen am Titelende springt nicht mehr im folgenden Titel.
   - Import während des Einlesens: neue Titel erscheinen sofort.
+- 30.12.2026, 09:29: Version 0.13.2 erstmals gebaut (grün auf macos-26-intel, Lauf #59, **am Gerät zu testen**), keine Fehler. Einzige Code-Warnung: `appWasSuspended` in `PlaybackEngine.handleInterruption` ist seit iOS 16 wirkungslos; beim nächsten Codestand samt Parameter `reason` entfernen (ebenso `.github/workflows/build-trigger.txt`).

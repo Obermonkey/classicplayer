@@ -16,4 +16,5 @@ Grundlage: ADR-0002, ADR-0005, R04, R06.
 
 ## Bekannte Probleme
 - Lauf bricht nach ca. 15 Minuten ohne Runner-Namen ab: kein Mac frei, kein Codefehler. Später erneut starten.
+- Seit 30.12.2026 laufen vier Mac-Sorten parallel. Der Lauf kann insgesamt rot sein, obwohl eine Sorte fertig wurde: Entscheidend ist, ob unten das Artefakt `ClassicPlayer-ipa` steht.
 - Compiler-Fehler und -Warnungen stehen als Anmerkungen auf der Seite des Laufs.
